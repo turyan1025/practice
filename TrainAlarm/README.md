@@ -21,7 +21,7 @@ TDX (Taiwan's official transport data service) has timetables and service alerts
 
 ## Step-by-step: run it on your iPhone (first time)
 
-You need: a Mac with **Xcode 16 or newer**, your iPhone, and a cable.
+You need: a Mac with **Xcode 15 or newer**, your iPhone, and a cable.
 
 ### 1. Get the code onto your Mac
 In the Terminal app:
