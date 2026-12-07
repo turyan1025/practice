@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// The main screen: pick stations and a train, or watch the trip in progress.
+@MainActor
 struct HomeView: View {
     @Bindable var controller: TripController
     @Environment(\.scenePhase) private var scenePhase
@@ -149,6 +150,7 @@ struct HomeView: View {
 }
 
 /// One row in the train list.
+@MainActor
 struct TrainRow: View {
     let train: TrainOption
 
@@ -170,6 +172,7 @@ struct TrainRow: View {
 }
 
 /// Shows where the alarm sound would go right now.
+@MainActor
 struct HeadphoneStatusView: View {
     let connected: Bool
     let outputName: String

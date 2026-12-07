@@ -3,6 +3,7 @@ import UIKit
 
 /// The app's entry point.
 @main
+@MainActor
 struct TrainAlarmApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
@@ -13,6 +14,7 @@ struct TrainAlarmApp: App {
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,

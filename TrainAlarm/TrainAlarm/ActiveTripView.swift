@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Shown while you're on the train, and as the big "Wake up!" screen when it rings.
+@MainActor
 struct ActiveTripView: View {
     @Bindable var controller: TripController
 

@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 /// TDX key, permissions, and the test alarm.
+@MainActor
 struct SettingsView: View {
     @Bindable var controller: TripController
     @Environment(\.dismiss) private var dismiss
