@@ -8,8 +8,12 @@
 		<string>location</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Train Alarm uses your location to tell how close the train is to your stop, so it can wake you in time even if the train is late.</string>
+	<string>Train Alarm uses your location to find the nearest THSR station and to tell how close the train is to your stop, so it can wake you in time even if the train is late.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Choose "Always" so Train Alarm can still wake you near your stop if iOS closes the app while your phone is locked.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Only used if you turn on the system backup alarm, which rings in case iOS closes Train Alarm during your trip.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

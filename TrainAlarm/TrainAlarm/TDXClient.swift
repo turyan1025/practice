@@ -48,6 +48,36 @@ actor TDXClient {
         }
     }
 
+    /// Every stop today's train `trainNo` makes, in order. Coordinates come from `stations`.
+    func stops(trainNo: String, stations: [Station]) async throws -> [TrainStop] {
+        let rows: [DailyTrainDTO] = try await get("DailyTimetable/Today/TrainNo/\(trainNo)")
+        guard let row = rows.first else { return [] }
+        let byID = Dictionary(stations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let day = row.trainDate ?? Self.dayFormatter.string(from: Date())
+        let ordered = row.stopTimes.sorted { ($0.stopSequence ?? 0) < ($1.stopSequence ?? 0) }
+
+        var previous: Date?
+        return ordered.map { stop in
+            var arrival = Self.makeDate(day: day, time: stop.arrivalTime)
+            var departure = Self.makeDate(day: day, time: stop.departureTime)
+            // Times after midnight belong to the next day.
+            if let last = previous, let value = arrival, value < last { arrival = value.addingTimeInterval(24 * 60 * 60) }
+            if let last = arrival ?? previous, let value = departure, value < last { departure = value.addingTimeInterval(24 * 60 * 60) }
+            previous = departure ?? arrival ?? previous
+
+            let station = byID[stop.stationID]
+            return TrainStop(
+                stationID: stop.stationID,
+                nameZh: station?.nameZh ?? stop.stationName?.zh ?? stop.stationID,
+                nameEn: station?.nameEn ?? stop.stationName?.en ?? "",
+                arrival: arrival,
+                departure: departure,
+                latitude: station?.latitude,
+                longitude: station?.longitude
+            )
+        }
+    }
+
     /// Current THSR service alerts (delays, suspensions). Empty when service is normal.
     func serviceAlerts() async -> [String] {
         guard let rows: [AlertDTO] = try? await get("AlertInfo") else { return [] }
@@ -165,13 +195,13 @@ enum TDXError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingCredentials:
-            return "Add your free TDX Client ID and Client Secret in Settings (gear icon, top right)."
+            return tr("Add your free TDX Client ID and Client Secret in Settings (gear icon, top right).", "請到設定（右上角齒輪）輸入免費的 TDX Client ID 與 Client Secret。")
         case .badCredentials:
-            return "TDX didn't accept your Client ID / Secret. Check them in Settings."
+            return tr("TDX didn't accept your Client ID / Secret. Check them in Settings.", "TDX 不接受你的 Client ID / Secret，請到設定檢查。")
         case .rateLimited:
-            return "TDX says too many requests. Wait a minute and try again."
+            return tr("TDX says too many requests. Wait a minute and try again.", "TDX 請求次數過多，請稍等一分鐘再試。")
         case .http(let code):
-            return "TDX request failed (error \(code)). Check your internet connection and try again."
+            return tr("TDX request failed (error \(code)). Check your internet connection and try again.", "TDX 請求失敗（錯誤 \(code)），請檢查網路後再試。")
         }
     }
 }
@@ -251,6 +281,32 @@ private struct ODTrainDTO: Decodable {
         case info = "DailyTrainInfo"
         case origin = "OriginStopTime"
         case destination = "DestinationStopTime"
+    }
+}
+
+private struct TrainStopDTO: Decodable {
+    let stopSequence: Int?
+    let stationID: String
+    let stationName: NameDTO?
+    let arrivalTime: String?
+    let departureTime: String?
+
+    enum CodingKeys: String, CodingKey {
+        case stopSequence = "StopSequence"
+        case stationID = "StationID"
+        case stationName = "StationName"
+        case arrivalTime = "ArrivalTime"
+        case departureTime = "DepartureTime"
+    }
+}
+
+private struct DailyTrainDTO: Decodable {
+    let trainDate: String?
+    let stopTimes: [TrainStopDTO]
+
+    enum CodingKeys: String, CodingKey {
+        case trainDate = "TrainDate"
+        case stopTimes = "StopTimes"
     }
 }
 

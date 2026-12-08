@@ -60,7 +60,7 @@ struct HeadphonePill: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: connected ? "headphones" : "iphone.radiowaves.left.and.right")
-            Text(connected ? outputName : "No headphones · vibrate only")
+            Text(connected ? outputName : tr("No headphones · vibrate only", "未接耳機 · 只震動"))
                 .lineLimit(1)
         }
         .font(.subheadline.weight(.semibold))
@@ -86,6 +86,8 @@ struct RouteProgressView: View {
     let progress: Double   // 0 = just left, 1 = arrived
     let from: String
     let to: String
+    /// Positions (0...1) of the stops in between, drawn as dots.
+    var stops: [Double] = []
 
     var body: some View {
         VStack(spacing: 8) {
@@ -99,6 +101,13 @@ struct RouteProgressView: View {
                     Capsule()
                         .fill(Color.white)
                         .frame(width: max(6, width * clamped), height: 6)
+                    ForEach(Array(stops.enumerated()), id: \.offset) { _, position in
+                        Circle()
+                            .fill(position <= clamped ? Color.white : Color.white.opacity(0.55))
+                            .overlay(Circle().stroke(Theme.orange, lineWidth: 2))
+                            .frame(width: 12, height: 12)
+                            .offset(x: min(max(0, width * position - 6), width - 12))
+                    }
                     Image(systemName: "train.side.front.car")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Theme.orange)

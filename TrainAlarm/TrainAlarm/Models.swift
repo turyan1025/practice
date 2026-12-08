@@ -13,10 +13,25 @@ struct Station: Codable, Hashable, Identifiable {
         nameEn.isEmpty ? nameZh : "\(nameZh) \(nameEn)"
     }
 
-    var coordinate: CLLocationCoordinate2D? {
+    var location: CLLocation? {
         guard let latitude, let longitude else { return nil }
-        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        return CLLocation(latitude: latitude, longitude: longitude)
     }
+
+    var coordinate: CLLocationCoordinate2D? {
+        location?.coordinate
+    }
+}
+
+/// One stop your train makes.
+struct TrainStop: Codable, Hashable {
+    let stationID: String
+    let nameZh: String
+    let nameEn: String
+    let arrival: Date?
+    let departure: Date?
+    let latitude: Double?
+    let longitude: Double?
 
     var location: CLLocation? {
         guard let latitude, let longitude else { return nil }
@@ -39,6 +54,14 @@ struct TrainOption: Identifiable, Hashable {
     }
 }
 
+/// A saved route, e.g. 台北 → 新竹.
+struct FavoriteRoute: Codable, Hashable, Identifiable {
+    let originID: String
+    let destinationID: String
+
+    var id: String { "\(originID)-\(destinationID)" }
+}
+
 /// The trip you're currently on. Saved to disk so it survives the app being relaunched.
 struct Trip: Codable {
     let trainNo: String
@@ -48,10 +71,73 @@ struct Trip: Codable {
     let arrival: Date
     let leadMinutes: Int
     let isTest: Bool
+    let wakeMode: WakeMode
+    /// Every stop from where you got on to your stop (both included). May be just those two.
+    let stops: [TrainStop]
+
+    /// The stop just before yours, if the train makes one after you board.
+    var previousStop: TrainStop? {
+        stops.count >= 3 ? stops[stops.count - 2] : nil
+    }
+
+    /// Stops between yours, for drawing on the progress bar.
+    var intermediateStops: [TrainStop] {
+        stops.count > 2 ? Array(stops.dropFirst().dropLast()) : []
+    }
+
+    /// "One stop before" only works when there is a stop between boarding and yours.
+    var effectiveMode: WakeMode {
+        wakeMode == .oneStopBefore && previousStop != nil ? .oneStopBefore : .minutesBefore
+    }
 
     /// When the alarm goes off if we only go by the timetable.
     var scheduledAlarm: Date {
-        arrival.addingTimeInterval(-Double(leadMinutes) * 60)
+        if effectiveMode == .oneStopBefore, let previous = previousStop,
+           let leaves = previous.departure ?? previous.arrival {
+            return leaves
+        }
+        return arrival.addingTimeInterval(-Double(leadMinutes) * 60)
+    }
+
+    var previousStopDistanceToDestination: Double? {
+        guard effectiveMode == .oneStopBefore,
+              let previous = previousStop?.location,
+              let destination = destination.location else { return nil }
+        return previous.distance(from: destination)
+    }
+
+    /// 0 = just left, 1 = arrived. Uses GPS distance when known, otherwise the clock.
+    func progress(now: Date, distanceToDestination: Double?) -> Double {
+        if let remaining = distanceToDestination,
+           let start = origin.location, let end = destination.location {
+            let total = start.distance(from: end)
+            if total > 0 { return clamp(1 - remaining / total) }
+        }
+        let total = arrival.timeIntervalSince(departure)
+        guard total > 0 else { return 0 }
+        return clamp(now.timeIntervalSince(departure) / total)
+    }
+
+    /// Where each in-between stop sits on the progress bar (0...1).
+    func intermediateStopPositions() -> [Double] {
+        let start = origin.location
+        let end = destination.location
+        let total = (start != nil && end != nil) ? start!.distance(from: end!) : 0
+        let duration = arrival.timeIntervalSince(departure)
+
+        return intermediateStops.compactMap { stop in
+            if total > 0, let location = stop.location, let end {
+                return clamp(1 - location.distance(from: end) / total)
+            }
+            if duration > 0, let time = stop.arrival ?? stop.departure {
+                return clamp(time.timeIntervalSince(departure) / duration)
+            }
+            return nil
+        }
+    }
+
+    private func clamp(_ value: Double) -> Double {
+        min(max(value, 0), 1)
     }
 }
 

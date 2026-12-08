@@ -6,22 +6,32 @@ An iPhone alarm that wakes you before your THSR (高鐵) stop. It **only makes s
 
 | Source | What it does |
 |---|---|
-| **Timetable** (from TDX) | Rings at *arrival time − your lead time* (e.g. 5 min before). |
+| **Timetable** (from TDX) | Rings at *arrival time − your lead time* (e.g. 5 min before), or as the train leaves the stop before yours ("1 stop before" mode). |
 | **GPS** | Measures how far the train is from your station. Rings early if you're close. If the train is running late, it holds the timetable alarm until you're actually close. |
 | **Geofence backup** | If iOS closes the app, entering the area around your station relaunches it and rings. |
+| **System backup alarm** (optional, iOS 26) | A real iOS alarm set 4 minutes after the app's alarm time, cancelled as soon as the app rings. ⚠️ Like the Clock app, it uses the **speaker** if no headphones are connected, so it's off by default. |
 
 TDX (Taiwan's official transport data service) has timetables and service alerts for THSR, but **no live per-train delay data**. That's why GPS provides the "live" part.
 
 ### Where the sound goes
 - **Headphones connected** (AirPods, any Bluetooth headphones, or wired): beeps in the headphones, getting louder, plus vibration.
 - **No headphones**: vibration only, plus a silent on-screen notification. Nothing ever comes out of the speaker.
-- **Headphones disconnect while it's ringing**: the sound stops right away and it keeps vibrating.
+- **Headphones disconnect while it's ringing**: the sound is muted immediately and it keeps vibrating.
+- It stops by itself after **10 minutes**, and you can **snooze 2 minutes**.
+
+### Other features
+- **Live Activity**: countdown on the Lock Screen and in the Dynamic Island.
+- **Favourite routes** (★) and **nearest station** (📍) on the planner.
+- **Stop list** for your train, with dots on the progress bar.
+- **Alarm sound** choice (beeps / chime / rising) and maximum loudness, with a headphone preview.
+- **Warnings before you sleep**: no headphones, low battery, low volume, or no location permission.
+- **繁體中文**: the app follows your iPhone's language.
 
 ---
 
 ## Step-by-step: run it on your iPhone (first time)
 
-You need: a Mac with **Xcode 15 or newer**, your iPhone, and a cable.
+You need: a Mac with **Xcode 26 or newer** (your iPhone runs iOS 26), your iPhone, and a cable.
 
 ### 1. Get the code onto your Mac
 In the Terminal app:
@@ -34,9 +44,9 @@ open TrainAlarm/TrainAlarm.xcodeproj
 
 ### 2. Sign the app with your Apple ID
 1. In Xcode: **Xcode menu → Settings → Accounts → "+" → Apple ID**, then sign in.
-2. In the left sidebar, click the blue **TrainAlarm** project icon, then select the **TrainAlarm** target, then the **Signing & Capabilities** tab.
-3. Tick **Automatically manage signing** and set **Team** to your name (Personal Team).
-4. If Xcode complains about the **Bundle Identifier**, change it to something unique, e.g. `com.yourname.TrainAlarm`.
+2. In the left sidebar, click the blue **TrainAlarm** project icon, then the **Signing & Capabilities** tab.
+3. There are **three targets** in the list on the left. For **each** of them (**TrainAlarm**, **TrainAlarmWidgetExtension**, **TrainAlarmTests**): tick **Automatically manage signing** and set **Team** to your name (Personal Team).
+4. If Xcode complains about the **Bundle Identifier**, change `com.turyan1025` to something unique in all three, e.g. `com.yourname.TrainAlarm`, `com.yourname.TrainAlarm.Widget`, `com.yourname.TrainAlarmTests`. The widget's ID must start with the app's ID.
 
 ### 3. Prepare your iPhone
 1. Plug the iPhone into the Mac and tap **Trust** on the phone.
@@ -57,6 +67,7 @@ open TrainAlarm/TrainAlarm.xcodeproj
 ### 6. Allow permissions
 - **Location → "Always"** (iOS may first offer "While Using"; it asks about "Always" later, or change it in Settings → Train Alarm → Location).
 - **Notifications → Allow** (for the silent wake-up banner).
+- **Alarms → Allow**, only if you turn on the system backup alarm in ⚙︎.
 
 ### 7. Try the test alarm
 ⚙︎ → **Test alarm in 15 seconds** → lock your phone.
@@ -66,10 +77,10 @@ open TrainAlarm/TrainAlarm.xcodeproj
 ---
 
 ## Using it on the train
-1. Choose **From** and **To**, set "Wake me N min before arrival".
+1. Choose **From** and **To** (or tap 📍 for the nearest station, or a ★ favourite). Pick **N min before** or **1 stop before**.
 2. Tap **Find today's trains**, then tap your train.
 3. Lock the phone and sleep. **Don't swipe the app away** in the app switcher; that stops it.
-4. When it rings, tap **I'm awake**.
+4. When it rings, tap **I'm awake** (or **Snooze 2 min**).
 
 ## Tips and limits
 - **Battery:** the app stays awake by playing silence and using GPS, about like a navigation app. Start it after you board.
@@ -78,6 +89,18 @@ open TrainAlarm/TrainAlarm.xcodeproj
 - **Very short trips** (e.g. Taipei → Banqiao) may ring right away if the trip is shorter than your lead time.
 - **Personal use only:** playing silent audio to stay awake usually isn't allowed on the App Store.
 
+## Updating to a new version
+Xcode changes the project file when you set your Team, which blocks `git pull`. In Terminal:
+```bash
+cd practice
+git checkout -- TrainAlarm/TrainAlarm.xcodeproj
+git pull
+```
+Then set the **Team** on all three targets again (step 2).
+
+## Running the tests
+Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decisions (timetable, GPS, late train, "1 stop before") and run in a few seconds on the simulator.
+
 ## Code map (`TrainAlarm/TrainAlarm/`)
 | File | What it does |
 |---|---|
@@ -85,11 +108,18 @@ open TrainAlarm/TrainAlarm.xcodeproj
 | `HomeView.swift` | Pick stations and a train |
 | `ActiveTripView.swift` | Trip progress and the "Wake up!" screen |
 | `SettingsView.swift` | TDX key, permissions, test alarm |
-| `TripController.swift` | The brain: timetable + GPS logic and when to ring |
+| `TripController.swift` | The brain: runs the trip, snooze, auto-stop, warnings |
+| `WakeDecider.swift` | The pure "ring now or wait?" rule (unit-tested) |
+| `SystemBackupAlarm.swift` | Optional iOS 26 AlarmKit backup alarm |
+| `LiveActivityController.swift` | Lock Screen / Dynamic Island countdown |
+| `Theme.swift` | Colours, cards, progress bar |
 | `AlarmAudio.swift` | Headphone detection, alarm tone, vibration, background keep-alive |
 | `LocationTracker.swift` | GPS updates + geofence around your stop |
 | `TDXClient.swift` | Downloads stations, timetables, alerts from TDX |
 | `Models.swift`, `Keychain.swift` | Data types and secure key storage |
+| `../Shared/` | Code used by both the app and the widget (language, Live Activity data) |
+| `../TrainAlarmWidget/` | The Live Activity's look |
+| `../TrainAlarmTests/` | Unit tests |
 
 ## If something goes wrong
 - **Build error in Xcode:** copy the red error message (click it in the Issue navigator, ⌘5) and send it to Claude.

@@ -7,7 +7,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showSettings = false
     @State private var pendingTrain: TrainOption?
-    @State private var confirmNoHeadphones = false
+    @State private var pendingWarnings: [String] = []
+    @State private var showWarnings = false
 
     var body: some View {
         NavigationStack {
@@ -43,6 +44,16 @@ struct HomeView: View {
                     setupCard
                 }
 
+                if let notice = controller.noticeMessage {
+                    Label(notice, systemImage: "info.circle.fill")
+                        .font(.callout)
+                        .card()
+                }
+
+                if !controller.favorites.isEmpty {
+                    favoritesRow
+                }
+
                 routeCard
 
                 Button {
@@ -54,7 +65,7 @@ struct HomeView: View {
                         } else {
                             Image(systemName: "magnifyingglass")
                         }
-                        Text("Find today's trains")
+                        Text(tr("Find today's trains", "查詢今日班次"))
                     }
                     .font(.headline)
                     .frame(maxWidth: .infinity)
@@ -73,7 +84,7 @@ struct HomeView: View {
                 }
 
                 if !controller.trains.isEmpty {
-                    Text("Tap your train to set the alarm")
+                    Text(tr("Tap your train to set the alarm", "點選你的班次來設定鬧鐘"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
@@ -85,13 +96,21 @@ struct HomeView: View {
                             TrainCard(train: train, isNext: index == 0)
                         }
                         .buttonStyle(.plain)
+                        .disabled(controller.isStartingTrip)
                     }
                 }
             }
             .padding()
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("高鐵 Train Alarm")
+        .overlay {
+            if controller.isStartingTrip {
+                ProgressView(tr("Loading the train's stops…", "正在載入停靠站…"))
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+        }
+        .navigationTitle(tr("高鐵 Train Alarm", "高鐵到站鬧鐘"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -99,25 +118,28 @@ struct HomeView: View {
                 } label: {
                     Image(systemName: "gearshape.fill")
                 }
-                .accessibilityLabel("Settings")
+                .accessibilityLabel(tr("Settings", "設定"))
             }
         }
         .onChange(of: controller.originID) {
-            controller.plannerSettingsChanged(stationsChanged: true)
+            controller.stationsChanged()
         }
         .onChange(of: controller.destinationID) {
-            controller.plannerSettingsChanged(stationsChanged: true)
+            controller.stationsChanged()
         }
         .onChange(of: controller.leadMinutes) {
-            controller.plannerSettingsChanged(stationsChanged: false)
+            controller.saveSettings()
         }
-        .alert("Headphones not connected", isPresented: $confirmNoHeadphones, presenting: pendingTrain) { train in
-            Button("Start anyway (vibrate only)") {
-                controller.startTrip(with: train)
+        .onChange(of: controller.wakeMode) {
+            controller.saveSettings()
+        }
+        .alert(tr("Before you sleep", "睡前提醒"), isPresented: $showWarnings, presenting: pendingTrain) { train in
+            Button(tr("Start anyway", "仍然開始")) {
+                Task { await controller.startTrip(with: train) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(tr("Cancel", "取消"), role: .cancel) {}
         } message: { _ in
-            Text("Right now the alarm would only vibrate. Connect your headphones any time before it rings and it will play sound in them.")
+            Text(pendingWarnings.map { "• \($0)" }.joined(separator: "\n"))
         }
     }
 
@@ -130,9 +152,9 @@ struct HomeView: View {
                     .font(.title2)
                     .foregroundStyle(Theme.orange)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Add your TDX key")
+                    Text(tr("Add your TDX key", "輸入 TDX 金鑰"))
                         .font(.headline)
-                    Text("Free from tdx.transportdata.tw. Needed for timetables.")
+                    Text(tr("Free from tdx.transportdata.tw. Needed for timetables.", "可在 tdx.transportdata.tw 免費申請，查詢時刻表需要。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -145,10 +167,69 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
+    private var favoritesRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(controller.favorites) { route in
+                    Button {
+                        controller.apply(route)
+                    } label: {
+                        Label("\(controller.stationName(route.originID)) → \(controller.stationName(route.destinationID))",
+                              systemImage: "star.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Theme.card, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(tr("Remove from favourites", "從常用路線移除"), role: .destructive) {
+                            controller.removeFavorite(route)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private var routeCard: some View {
         VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Button {
+                    Task { await controller.useNearestStation() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if controller.isLocating {
+                            ProgressView().tint(Color.white)
+                        } else {
+                            Image(systemName: "location.fill")
+                        }
+                        Text(tr("Nearest station", "最近車站"))
+                    }
+                    .font(.caption.weight(.bold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color.white.opacity(0.25)))
+                }
+                .disabled(controller.stations.isEmpty || controller.isLocating)
+
+                Spacer()
+
+                Button {
+                    controller.toggleFavorite()
+                } label: {
+                    Image(systemName: controller.isCurrentRouteFavorite ? "star.fill" : "star")
+                        .font(.headline)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Color.white.opacity(0.25)))
+                }
+                .disabled(controller.originID == nil || controller.destinationID == nil)
+                .accessibilityLabel(tr("Save as favourite route", "存為常用路線"))
+            }
+            .foregroundStyle(Color.white)
+
             HStack(alignment: .center) {
-                stationMenu(title: "FROM", selection: $controller.originID)
+                stationMenu(title: tr("FROM", "出發"), selection: $controller.originID)
                 Spacer(minLength: 8)
                 Button {
                     controller.swapStations()
@@ -159,32 +240,64 @@ struct HomeView: View {
                         .background(Circle().fill(Color.white.opacity(0.25)))
                 }
                 .foregroundStyle(Color.white)
-                .accessibilityLabel("Swap stations")
+                .accessibilityLabel(tr("Swap stations", "交換車站"))
                 Spacer(minLength: 8)
-                stationMenu(title: "TO", selection: $controller.destinationID)
+                stationMenu(title: tr("TO", "抵達"), selection: $controller.destinationID)
             }
 
             Divider().overlay(Color.white.opacity(0.4))
 
-            HStack {
-                Image(systemName: "alarm.fill")
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Wake me")
-                        .font(.caption.weight(.semibold))
-                        .opacity(0.85)
-                    Text("\(controller.leadMinutes) min before arrival")
-                        .font(.headline)
+            wakeModePicker
+
+            if controller.wakeMode == .minutesBefore {
+                HStack {
+                    Image(systemName: "alarm.fill")
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(tr("Wake me", "叫醒我"))
+                            .font(.caption.weight(.semibold))
+                            .opacity(0.85)
+                        Text(tr("\(controller.leadMinutes) min before arrival", "到站前 \(controller.leadMinutes) 分鐘"))
+                            .font(.headline)
+                    }
+                    Spacer()
+                    leadButton(systemImage: "minus", enabled: controller.leadMinutes > 1) {
+                        controller.leadMinutes -= 1
+                    }
+                    leadButton(systemImage: "plus", enabled: controller.leadMinutes < 30) {
+                        controller.leadMinutes += 1
+                    }
                 }
-                Spacer()
-                leadButton(systemImage: "minus", enabled: controller.leadMinutes > 1) {
-                    controller.leadMinutes -= 1
-                }
-                leadButton(systemImage: "plus", enabled: controller.leadMinutes < 30) {
-                    controller.leadMinutes += 1
-                }
+            } else {
+                Label(tr("Rings when the train leaves the stop before yours.", "列車駛離你的前一站時響鈴。"),
+                      systemImage: "alarm.fill")
+                    .font(.subheadline.weight(.semibold))
             }
         }
         .heroCard()
+    }
+
+    private var wakeModePicker: some View {
+        HStack(spacing: 4) {
+            modeButton(tr("Minutes before", "提前幾分鐘"), mode: .minutesBefore)
+            modeButton(tr("1 stop before", "前一站"), mode: .oneStopBefore)
+        }
+        .padding(4)
+        .background(Capsule().fill(Color.white.opacity(0.2)))
+    }
+
+    private func modeButton(_ title: String, mode: WakeMode) -> some View {
+        let selected = controller.wakeMode == mode
+        return Button {
+            controller.wakeMode = mode
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .foregroundStyle(selected ? Theme.orange : Color.white)
+                .background(Capsule().fill(selected ? Color.white : Color.clear))
+        }
+        .buttonStyle(.plain)
     }
 
     private func stationMenu(title: String, selection: Binding<String?>) -> some View {
@@ -199,11 +312,11 @@ struct HomeView: View {
                 Text(title)
                     .font(.caption.weight(.bold))
                     .opacity(0.8)
-                Text(stationName(selection.wrappedValue)?.zh ?? "Choose")
+                Text(station(selection.wrappedValue)?.nameZh ?? tr("Choose", "選擇"))
                     .font(.title.weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(stationName(selection.wrappedValue)?.en ?? "station")
+                Text(station(selection.wrappedValue)?.nameEn ?? tr("station", "車站"))
                     .font(.caption)
                     .opacity(0.85)
             }
@@ -223,9 +336,9 @@ struct HomeView: View {
         .disabled(!enabled)
     }
 
-    private func stationName(_ id: String?) -> (zh: String, en: String)? {
-        guard let id, let station = controller.stations.first(where: { $0.id == id }) else { return nil }
-        return (station.nameZh, station.nameEn)
+    private func station(_ id: String?) -> Station? {
+        guard let id else { return nil }
+        return controller.stations.first { $0.id == id }
     }
 
     private var canSearch: Bool {
@@ -237,12 +350,13 @@ struct HomeView: View {
     }
 
     private func choose(_ train: TrainOption) {
-        controller.refreshDeviceStatus()
-        if controller.headphonesConnected {
-            controller.startTrip(with: train)
+        let warnings = controller.startWarnings()
+        if warnings.isEmpty {
+            Task { await controller.startTrip(with: train) }
         } else {
             pendingTrain = train
-            confirmNoHeadphones = true
+            pendingWarnings = warnings
+            showWarnings = true
         }
     }
 }
@@ -270,7 +384,7 @@ struct TrainCard: View {
                 HStack(spacing: 6) {
                     Text("#\(train.trainNo)")
                     if !train.endingStationName.isEmpty {
-                        Text("· to \(train.endingStationName)")
+                        Text(tr("· to \(train.endingStationName)", "· 往\(train.endingStationName)"))
                     }
                 }
                 .font(.caption)
@@ -279,7 +393,7 @@ struct TrainCard: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 6) {
                 if isNext {
-                    Text("NEXT")
+                    Text(tr("NEXT", "下一班"))
                         .font(.caption2.weight(.heavy))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)

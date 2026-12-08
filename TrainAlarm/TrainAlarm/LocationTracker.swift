@@ -11,6 +11,7 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private let regionID = "destination"
+    private var oneShotHandlers: [(CLLocation?) -> Void] = []
 
     var authorizationStatus: CLAuthorizationStatus { manager.authorizationStatus }
 
@@ -29,6 +30,25 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
         default:
             break
         }
+    }
+
+    /// Gets your current position once (used for "nearest station"). Calls back with nil if it can't.
+    func requestOneLocation(_ completion: @escaping (CLLocation?) -> Void) {
+        oneShotHandlers.append(completion)
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            manager.requestWhenInUseAuthorization()   // continues in locationManagerDidChangeAuthorization
+        case .denied, .restricted:
+            finishOneShot(nil)
+        default:
+            manager.requestLocation()
+        }
+    }
+
+    private func finishOneShot(_ location: CLLocation?) {
+        let handlers = oneShotHandlers
+        oneShotHandlers = []
+        handlers.forEach { $0(location) }
     }
 
     func start(destination: CLLocationCoordinate2D, regionRadius: CLLocationDistance) {
@@ -58,6 +78,7 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         if let latest = locations.last {
+            if !oneShotHandlers.isEmpty { finishOneShot(latest) }
             onUpdate?(latest)
         }
     }
@@ -70,9 +91,19 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         // Temporary GPS loss (tunnels, underground stations) is normal; the timetable covers it.
+        if !oneShotHandlers.isEmpty { finishOneShot(nil) }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         onAuthorizationChange?(manager.authorizationStatus)
+        guard !oneShotHandlers.isEmpty else { return }
+        switch manager.authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse:
+            manager.requestLocation()
+        case .denied, .restricted:
+            finishOneShot(nil)
+        default:
+            break
+        }
     }
 }

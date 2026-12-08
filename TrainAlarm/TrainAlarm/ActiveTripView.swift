@@ -1,5 +1,4 @@
 import SwiftUI
-import CoreLocation
 
 /// Shown while you're on the train, and as the big "Wake up!" screen when it rings.
 @MainActor
@@ -24,12 +23,24 @@ struct ActiveTripView: View {
                         hero(for: trip, now: context.date)
                     }
 
+                    if let snoozedUntil = controller.snoozedUntil {
+                        Label(tr("Snoozed until \(TaipeiTime.string(snoozedUntil))", "貪睡至 \(TaipeiTime.string(snoozedUntil))"),
+                              systemImage: "zzz")
+                            .font(.headline)
+                            .foregroundStyle(Theme.orange)
+                            .card()
+                    }
+
                     if !trip.isTest {
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                            StatTile(icon: "location.fill", title: "Distance", value: controller.distanceText)
-                            StatTile(icon: "clock.fill", title: "GPS estimate", value: controller.etaText)
-                            StatTile(icon: "flag.checkered", title: "Arrives", value: TaipeiTime.string(trip.arrival))
-                            StatTile(icon: "alarm.fill", title: "Alarm by", value: TaipeiTime.string(trip.scheduledAlarm))
+                            StatTile(icon: "location.fill", title: tr("Distance", "距離"), value: controller.distanceText)
+                            StatTile(icon: "clock.fill", title: tr("GPS estimate", "GPS 預估"), value: controller.etaText)
+                            StatTile(icon: "flag.checkered", title: tr("Arrives", "到站"), value: TaipeiTime.string(trip.arrival))
+                            StatTile(icon: "alarm.fill", title: tr("Alarm by", "最晚響鈴"), value: TaipeiTime.string(trip.scheduledAlarm))
+                        }
+
+                        if trip.stops.count > 2 {
+                            stopsCard(for: trip)
                         }
                     }
 
@@ -42,7 +53,7 @@ struct ActiveTripView: View {
 
                     if !controller.serviceAlerts.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("THSR service alerts", systemImage: "exclamationmark.triangle.fill")
+                            Label(tr("THSR service alerts", "高鐵營運通告"), systemImage: "exclamationmark.triangle.fill")
                                 .font(.headline)
                                 .foregroundStyle(Color.orange)
                             ForEach(controller.serviceAlerts, id: \.self) { alert in
@@ -55,7 +66,7 @@ struct ActiveTripView: View {
                     Button(role: .destructive) {
                         controller.stopTrip()
                     } label: {
-                        Text("Cancel alarm")
+                        Text(tr("Cancel alarm", "取消鬧鐘"))
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
@@ -69,7 +80,7 @@ struct ActiveTripView: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("On the train")
+        .navigationTitle(tr("On the train", "乘車中"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -77,18 +88,28 @@ struct ActiveTripView: View {
     private func hero(for trip: Trip, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             if trip.isTest {
-                Text("TEST ALARM")
+                Text(tr("TEST ALARM", "測試鬧鐘"))
                     .font(.caption.weight(.bold))
                     .opacity(0.85)
                 Text("\(max(0, Int(trip.scheduledAlarm.timeIntervalSince(now).rounded(.up))))s")
                     .font(.system(size: 64, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                Text("Lock your phone now")
+                Text(tr("Lock your phone now", "請現在鎖定手機"))
                     .font(.headline)
             } else {
-                Text("NEXT STOP")
-                    .font(.caption.weight(.bold))
-                    .opacity(0.85)
+                HStack {
+                    Text(tr("NEXT STOP", "下車站"))
+                        .font(.caption.weight(.bold))
+                        .opacity(0.85)
+                    Spacer()
+                    Text(trip.effectiveMode == .oneStopBefore
+                         ? tr("Wakes 1 stop before", "前一站叫醒")
+                         : tr("Wakes \(trip.leadMinutes) min before", "提前 \(trip.leadMinutes) 分鐘叫醒"))
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.white.opacity(0.22)))
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(trip.destination.nameZh)
                         .font(.system(size: 40, weight: .bold))
@@ -97,27 +118,60 @@ struct ActiveTripView: View {
                         .opacity(0.9)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(minutesUntil(trip.arrival, from: now))
+                    Text(timeUntil(trip.arrival, from: now))
                         .font(.system(size: 52, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                    Text("until arrival")
+                    Text(tr("until arrival", "後到站"))
                         .font(.headline)
                         .opacity(0.9)
                 }
                 RouteProgressView(
-                    progress: progress(for: trip, now: now),
+                    progress: trip.progress(now: now, distanceToDestination: controller.distanceMeters),
                     from: trip.origin.nameZh,
-                    to: trip.destination.nameZh
+                    to: trip.destination.nameZh,
+                    stops: trip.intermediateStopPositions()
                 )
             }
         }
         .heroCard()
     }
 
+    private func stopsCard(for trip: Trip) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(tr("Stops", "停靠站"))
+                .font(.headline)
+            ForEach(Array(trip.stops.enumerated()), id: \.offset) { index, stop in
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(index == trip.stops.count - 1 ? Theme.orange : Color.secondary.opacity(0.4))
+                        .frame(width: 10, height: 10)
+                    Text(stop.nameZh)
+                        .font(.subheadline.weight(index == trip.stops.count - 1 ? .bold : .regular))
+                    if index == trip.stops.count - 2 && trip.effectiveMode == .oneStopBefore {
+                        Text(tr("alarm here", "在此響鈴"))
+                            .font(.caption2.weight(.bold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .foregroundStyle(Color.white)
+                            .background(Theme.orange, in: Capsule())
+                    }
+                    Spacer()
+                    if let time = stop.arrival ?? stop.departure {
+                        Text(TaipeiTime.string(time))
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .card()
+    }
+
     private var outputCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Alarm output")
+                Text(tr("Alarm output", "鬧鈴輸出"))
                     .font(.headline)
                 Spacer()
                 HeadphonePill(connected: controller.headphonesConnected, outputName: controller.outputName)
@@ -131,31 +185,32 @@ struct ActiveTripView: View {
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
             }
+            if let battery = controller.batteryPercent {
+                HStack(spacing: 10) {
+                    Image(systemName: controller.isCharging ? "battery.100.bolt" : "battery.50")
+                        .foregroundStyle(.secondary)
+                    ProgressView(value: Double(battery), total: 100)
+                        .tint(battery < 20 && !controller.isCharging ? Color.red : Color.green)
+                    Text("\(battery)%")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
+            }
             Text(controller.volumePercent < 30
-                 ? "Your volume is low. Turn it up a bit so the alarm can wake you."
-                 : "You can lock your phone. Don't swipe the app away in the app switcher.")
+                 ? tr("Your volume is low. Turn it up a bit so the alarm can wake you.", "音量偏低，請調高一點才叫得醒你。")
+                 : tr("You can lock your phone. Don't swipe the app away in the app switcher.", "可以鎖定手機，但不要在多工畫面把 App 滑掉。"))
                 .font(.caption)
                 .foregroundStyle(controller.volumePercent < 30 ? Color.red : Color.secondary)
         }
         .card()
     }
 
-    private func minutesUntil(_ date: Date, from now: Date) -> String {
+    private func timeUntil(_ date: Date, from now: Date) -> String {
         let minutes = max(0, Int((date.timeIntervalSince(now) / 60).rounded(.up)))
-        return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes) min"
-    }
-
-    /// How far along the trip you are: GPS distance when available, otherwise by the clock.
-    private func progress(for trip: Trip, now: Date) -> Double {
-        if let remaining = controller.distanceMeters,
-           let origin = trip.origin.location,
-           let destination = trip.destination.location {
-            let total = origin.distance(from: destination)
-            if total > 0 { return 1 - remaining / total }
+        if minutes >= 60 {
+            return tr("\(minutes / 60)h \(minutes % 60)m", "\(minutes / 60) 時 \(minutes % 60) 分")
         }
-        let total = trip.arrival.timeIntervalSince(trip.departure)
-        guard total > 0 else { return 0 }
-        return now.timeIntervalSince(trip.departure) / total
+        return tr("\(minutes) min", "\(minutes) 分")
     }
 }
 
@@ -169,7 +224,7 @@ struct WakeUpView: View {
         ZStack {
             Theme.gradient.ignoresSafeArea()
 
-            VStack(spacing: 24) {
+            VStack(spacing: 22) {
                 Spacer()
 
                 ZStack {
@@ -200,14 +255,16 @@ struct WakeUpView: View {
                 VStack(spacing: 6) {
                     Text("起床！")
                         .font(.system(size: 48, weight: .heavy))
-                    Text("Wake up")
-                        .font(.title2.weight(.bold))
-                        .opacity(0.9)
+                    if !AppLanguage.isChinese {
+                        Text("Wake up")
+                            .font(.title2.weight(.bold))
+                            .opacity(0.9)
+                    }
                 }
 
                 if let trip = controller.trip, !trip.isTest {
                     VStack(spacing: 2) {
-                        Text("Next stop")
+                        Text(tr("Next stop", "下一站"))
                             .font(.caption.weight(.bold))
                             .opacity(0.8)
                         Text(trip.destination.displayName)
@@ -229,16 +286,32 @@ struct WakeUpView: View {
 
                 Spacer()
 
-                Button {
-                    controller.stopTrip()
-                } label: {
-                    Text("I'm awake")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(Theme.orange)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(Color.white, in: Capsule())
-                        .shadow(color: Color.black.opacity(0.15), radius: 10, y: 5)
+                VStack(spacing: 12) {
+                    Button {
+                        controller.stopTrip()
+                    } label: {
+                        Text(tr("I'm awake", "我醒了"))
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(Theme.orange)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 18)
+                            .background(Color.white, in: Capsule())
+                            .shadow(color: Color.black.opacity(0.15), radius: 10, y: 5)
+                    }
+
+                    Button {
+                        controller.snooze()
+                    } label: {
+                        Label(tr("Snooze 2 min", "貪睡 2 分鐘"), systemImage: "zzz")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Capsule().stroke(Color.white.opacity(0.8), lineWidth: 2))
+                    }
+
+                    Text(tr("Stops by itself after 10 minutes.", "10 分鐘後會自動停止。"))
+                        .font(.caption)
+                        .opacity(0.8)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 12)
