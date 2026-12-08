@@ -155,6 +155,12 @@ final class TripController {
         }
     }
 
+    func swapStations() {
+        let oldOrigin = originID
+        originID = destinationID
+        destinationID = oldOrigin
+    }
+
     func searchTrains() async {
         guard let originID, let destinationID, originID != destinationID else { return }
         isLoading = true

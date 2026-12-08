@@ -82,5 +82,6 @@ struct SettingsView: View {
                 }
             }
         }
+        .tint(Theme.orange)
     }
 }

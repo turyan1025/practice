@@ -19,21 +19,11 @@ struct HomeView: View {
                     ActiveTripView(controller: controller)
                 }
             }
-            .navigationTitle("高鐵 Train Alarm")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("Settings")
-                }
-            }
             .sheet(isPresented: $showSettings) {
                 SettingsView(controller: controller)
             }
         }
+        .tint(Theme.orange)
         .task {
             await controller.loadStations()
         }
@@ -45,70 +35,71 @@ struct HomeView: View {
     // MARK: - Planner
 
     private var planner: some View {
-        Form {
-            if !controller.hasCredentials {
-                Section {
-                    Button("Add your free TDX key in Settings to get started") {
-                        showSettings = true
-                    }
-                }
-            }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HeadphonePill(connected: controller.headphonesConnected, outputName: controller.outputName)
 
-            Section {
-                HeadphoneStatusView(connected: controller.headphonesConnected, outputName: controller.outputName)
-            } header: {
-                Text("Alarm sound")
-            } footer: {
-                Text("The alarm only makes sound through headphones. Without them it vibrates only.")
-            }
+                if !controller.hasCredentials {
+                    setupCard
+                }
 
-            Section("Your trip") {
-                Picker("From", selection: $controller.originID) {
-                    Text("Choose…").tag(String?.none)
-                    ForEach(controller.stations) { station in
-                        Text(station.displayName).tag(Optional(station.id))
-                    }
-                }
-                Picker("To", selection: $controller.destinationID) {
-                    Text("Choose…").tag(String?.none)
-                    ForEach(controller.stations) { station in
-                        Text(station.displayName).tag(Optional(station.id))
-                    }
-                }
-                Stepper("Wake me \(controller.leadMinutes) min before arrival",
-                        value: $controller.leadMinutes, in: 1...30)
-                Button("Find today's trains") {
+                routeCard
+
+                Button {
                     Task { await controller.searchTrains() }
-                }
-                .disabled(!canSearch)
-            }
-
-            if controller.isLoading {
-                Section {
+                } label: {
                     HStack {
-                        ProgressView()
-                        Text("Loading…").foregroundStyle(.secondary)
+                        if controller.isLoading {
+                            ProgressView().tint(Color.white)
+                        } else {
+                            Image(systemName: "magnifyingglass")
+                        }
+                        Text("Find today's trains")
                     }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
                 }
-            }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .disabled(!canSearch)
 
-            if let error = controller.errorMessage {
-                Section {
-                    Text(error).foregroundStyle(Color.red)
+                if let error = controller.errorMessage {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(Color.red)
+                        .card()
                 }
-            }
 
-            if !controller.trains.isEmpty {
-                Section("Tap your train to start the alarm") {
-                    ForEach(controller.trains) { train in
+                if !controller.trains.isEmpty {
+                    Text("Tap your train to set the alarm")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 4)
+
+                    ForEach(Array(controller.trains.enumerated()), id: \.element.id) { index, train in
                         Button {
                             choose(train)
                         } label: {
-                            TrainRow(train: train)
+                            TrainCard(train: train, isNext: index == 0)
                         }
-                        .tint(Color.primary)
+                        .buttonStyle(.plain)
                     }
                 }
+            }
+            .padding()
+        }
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("高鐵 Train Alarm")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showSettings = true
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                }
+                .accessibilityLabel("Settings")
             }
         }
         .onChange(of: controller.originID) {
@@ -130,6 +121,113 @@ struct HomeView: View {
         }
     }
 
+    private var setupCard: some View {
+        Button {
+            showSettings = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "key.fill")
+                    .font(.title2)
+                    .foregroundStyle(Theme.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Add your TDX key")
+                        .font(.headline)
+                    Text("Free from tdx.transportdata.tw. Needed for timetables.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.tertiary)
+            }
+            .card()
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var routeCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center) {
+                stationMenu(title: "FROM", selection: $controller.originID)
+                Spacer(minLength: 8)
+                Button {
+                    controller.swapStations()
+                } label: {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.headline)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(Color.white.opacity(0.25)))
+                }
+                .foregroundStyle(Color.white)
+                .accessibilityLabel("Swap stations")
+                Spacer(minLength: 8)
+                stationMenu(title: "TO", selection: $controller.destinationID)
+            }
+
+            Divider().overlay(Color.white.opacity(0.4))
+
+            HStack {
+                Image(systemName: "alarm.fill")
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Wake me")
+                        .font(.caption.weight(.semibold))
+                        .opacity(0.85)
+                    Text("\(controller.leadMinutes) min before arrival")
+                        .font(.headline)
+                }
+                Spacer()
+                leadButton(systemImage: "minus", enabled: controller.leadMinutes > 1) {
+                    controller.leadMinutes -= 1
+                }
+                leadButton(systemImage: "plus", enabled: controller.leadMinutes < 30) {
+                    controller.leadMinutes += 1
+                }
+            }
+        }
+        .heroCard()
+    }
+
+    private func stationMenu(title: String, selection: Binding<String?>) -> some View {
+        Menu {
+            ForEach(controller.stations) { station in
+                Button(station.displayName) {
+                    selection.wrappedValue = station.id
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption.weight(.bold))
+                    .opacity(0.8)
+                Text(stationName(selection.wrappedValue)?.zh ?? "Choose")
+                    .font(.title.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(stationName(selection.wrappedValue)?.en ?? "station")
+                    .font(.caption)
+                    .opacity(0.85)
+            }
+            .foregroundStyle(Color.white)
+        }
+        .disabled(controller.stations.isEmpty)
+    }
+
+    private func leadButton(systemImage: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.headline)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.white.opacity(enabled ? 0.25 : 0.1)))
+        }
+        .foregroundStyle(Color.white)
+        .disabled(!enabled)
+    }
+
+    private func stationName(_ id: String?) -> (zh: String, en: String)? {
+        guard let id, let station = controller.stations.first(where: { $0.id == id }) else { return nil }
+        return (station.nameZh, station.nameEn)
+    }
+
     private var canSearch: Bool {
         controller.hasCredentials
             && controller.originID != nil
@@ -149,40 +247,54 @@ struct HomeView: View {
     }
 }
 
-/// One row in the train list.
+/// One train in the list.
 @MainActor
-struct TrainRow: View {
+struct TrainCard: View {
     let train: TrainOption
+    let isNext: Bool
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(TaipeiTime.string(train.departure)) → \(TaipeiTime.string(train.arrival))")
-                    .font(.headline)
-                Text("Train \(train.trainNo)" + (train.endingStationName.isEmpty ? "" : " · to \(train.endingStationName)"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(TaipeiTime.string(train.departure))
+                        .font(.title2.weight(.bold))
+                        .monospacedDigit()
+                    Image(systemName: "arrow.right")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.secondary)
+                    Text(TaipeiTime.string(train.arrival))
+                        .font(.title2.weight(.bold))
+                        .monospacedDigit()
+                }
+                HStack(spacing: 6) {
+                    Text("#\(train.trainNo)")
+                    if !train.endingStationName.isEmpty {
+                        Text("· to \(train.endingStationName)")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(train.durationText)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .trailing, spacing: 6) {
+                if isNext {
+                    Text("NEXT")
+                        .font(.caption2.weight(.heavy))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .foregroundStyle(Color.white)
+                        .background(Theme.orange, in: Capsule())
+                }
+                Label(train.durationText, systemImage: "clock")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
         }
-    }
-}
-
-/// Shows where the alarm sound would go right now.
-@MainActor
-struct HeadphoneStatusView: View {
-    let connected: Bool
-    let outputName: String
-
-    var body: some View {
-        Label {
-            Text(connected ? "Sound plays in \(outputName)" : "No headphones: vibrate only")
-        } icon: {
-            Image(systemName: connected ? "headphones" : "iphone.radiowaves.left.and.right")
-        }
-        .foregroundStyle(connected ? Color.green : Color.orange)
+        .card()
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(isNext ? Theme.orange.opacity(0.6) : Color.clear, lineWidth: 1.5)
+        )
     }
 }
