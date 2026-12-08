@@ -102,6 +102,9 @@ final class TripController {
             favorites = saved
         }
         stations = StationCache.load()
+        if stations.isEmpty {
+            stations = OfflineTimetable.bundled?.stationList ?? []
+        }
         hasCredentials = !Keychain.get(Keys.clientID).isEmpty && !Keychain.get(Keys.clientSecret).isEmpty
         locationStatus = location.authorizationStatus
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -231,7 +234,11 @@ final class TripController {
     // MARK: - Planning a trip
 
     func loadStations(force: Bool = false) async {
-        guard hasCredentials, force || stations.isEmpty else { return }
+        guard hasCredentials else {
+            if stations.isEmpty { stations = OfflineTimetable.bundled?.stationList ?? [] }
+            return
+        }
+        guard force || stations.isEmpty else { return }
         isLoading = true
         defer { isLoading = false }
         do {
@@ -240,8 +247,26 @@ final class TripController {
             StationCache.save(list)
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            if stations.isEmpty, let offline = OfflineTimetable.bundled {
+                stations = offline.stationList
+            } else {
+                errorMessage = error.localizedDescription
+            }
         }
+    }
+
+    /// Shown on the planner when trains come from the copy inside the app instead of live TDX data.
+    var builtInTimetableNote: String? {
+        guard !hasCredentials else { return nil }
+        guard let offline = OfflineTimetable.bundled else {
+            return tr("No timetable available. Add a TDX key in Settings.", "沒有可用的時刻表，請到設定輸入 TDX 金鑰。")
+        }
+        if offline.isStale() {
+            return tr("The built-in timetable (\(offline.downloaded)) may be out of date. Double-check your train's times.",
+                      "內建時刻表（\(offline.downloaded)）可能已過期，請再確認班次時間。")
+        }
+        return tr("Using the built-in THSR timetable (\(offline.downloaded)). Extra holiday trains may be missing.",
+                  "使用內建高鐵時刻表（\(offline.downloaded)），連假加開班次可能不在其中。")
     }
 
     func swapStations() {
@@ -292,17 +317,31 @@ final class TripController {
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
-        do {
-            let all = try await TDXClient.shared.trains(from: originID, to: destinationID, on: Date())
-            let now = Date()
-            trains = all
-                .filter { $0.arrival > now }
-                .sorted { $0.departure < $1.departure }
-            if trains.isEmpty {
-                errorMessage = tr("No more trains between these stations today.", "今天這兩站之間已經沒有班次了。")
+        let now = Date()
+        var all: [TrainOption] = []
+        if hasCredentials {
+            do {
+                all = try await TDXClient.shared.trains(from: originID, to: destinationID, on: now)
+            } catch {
+                guard let offline = OfflineTimetable.bundled else {
+                    errorMessage = error.localizedDescription
+                    return
+                }
+                all = offline.trains(from: originID, to: destinationID, on: now)
+                noticeMessage = tr("TDX didn't respond, so these trains come from the built-in timetable.",
+                                   "TDX 沒有回應，以下班次來自內建時刻表。")
             }
-        } catch {
-            errorMessage = error.localizedDescription
+        } else if let offline = OfflineTimetable.bundled {
+            all = offline.trains(from: originID, to: destinationID, on: now)
+        } else {
+            errorMessage = TDXError.missingCredentials.localizedDescription
+            return
+        }
+        trains = all
+            .filter { $0.arrival > now }
+            .sorted { $0.departure < $1.departure }
+        if trains.isEmpty {
+            errorMessage = tr("No more trains between these stations today.", "今天這兩站之間已經沒有班次了。")
         }
     }
 
@@ -334,8 +373,14 @@ final class TripController {
         // The full list of stops (for "one stop before" and the progress bar).
         // If it can't be loaded, the trip still works with just your two stations.
         var stops: [TrainStop] = []
-        if let all = try? await TDXClient.shared.stops(trainNo: train.trainNo, stations: stations),
-           let start = all.firstIndex(where: { $0.stationID == origin.id }),
+        var all: [TrainStop] = []
+        if hasCredentials, let live = try? await TDXClient.shared.stops(trainNo: train.trainNo, stations: stations) {
+            all = live
+        }
+        if all.isEmpty, let offline = OfflineTimetable.bundled {
+            all = offline.stops(trainNo: train.trainNo, on: train.departure, stations: stations)
+        }
+        if let start = all.firstIndex(where: { $0.stationID == origin.id }),
            let end = all.lastIndex(where: { $0.stationID == destination.id }),
            start < end {
             stops = Array(all[start...end])
@@ -453,7 +498,9 @@ final class TripController {
         }
 
         if !newTrip.isTest {
-            Task { serviceAlerts = await TDXClient.shared.serviceAlerts() }
+            if hasCredentials {
+                Task { serviceAlerts = await TDXClient.shared.serviceAlerts() }
+            }
             liveActivity.start(trip: newTrip, state: liveActivityState(for: newTrip))
             if useSystemBackup {
                 let backupTime = max(newTrip.scheduledAlarm, Date()).addingTimeInterval(Self.backupDelay)

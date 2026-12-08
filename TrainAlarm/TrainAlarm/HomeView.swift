@@ -40,8 +40,8 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HeadphonePill(connected: controller.headphonesConnected, outputName: controller.outputName)
 
-                if !controller.hasCredentials {
-                    setupCard
+                if let note = controller.builtInTimetableNote {
+                    timetableCard(note)
                 }
 
                 if let notice = controller.noticeMessage {
@@ -143,18 +143,19 @@ struct HomeView: View {
         }
     }
 
-    private var setupCard: some View {
+    private func timetableCard(_ note: String) -> some View {
         Button {
             showSettings = true
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: "key.fill")
+                Image(systemName: "calendar")
                     .font(.title2)
                     .foregroundStyle(Theme.orange)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("Add your TDX key", "輸入 TDX 金鑰"))
-                        .font(.headline)
-                    Text(tr("Free from tdx.transportdata.tw. Needed for timetables.", "可在 tdx.transportdata.tw 免費申請，查詢時刻表需要。"))
+                    Text(note)
+                        .font(.caption)
+                    Text(tr("Optional: add a free TDX key for live timetables and service alerts.",
+                            "選用：輸入免費 TDX 金鑰，可取得即時時刻表與營運通告。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -342,8 +343,7 @@ struct HomeView: View {
     }
 
     private var canSearch: Bool {
-        controller.hasCredentials
-            && controller.originID != nil
+        controller.originID != nil
             && controller.destinationID != nil
             && controller.originID != controller.destinationID
             && !controller.isLoading

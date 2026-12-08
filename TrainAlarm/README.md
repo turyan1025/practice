@@ -6,12 +6,12 @@ An iPhone alarm that wakes you before your THSR (高鐵) stop. It **only makes s
 
 | Source | What it does |
 |---|---|
-| **Timetable** (from TDX) | Rings at *arrival time − your lead time* (e.g. 5 min before), or as the train leaves the stop before yours ("1 stop before" mode). |
+| **Timetable** (built in, or live from TDX) | Rings at *arrival time − your lead time* (e.g. 5 min before), or as the train leaves the stop before yours ("1 stop before" mode). |
 | **GPS** | Measures how far the train is from your station. Rings early if you're close. If the train is running late, it holds the timetable alarm until you're actually close. |
 | **Geofence backup** | If iOS closes the app, entering the area around your station relaunches it and rings. |
 | **System backup alarm** (optional, iOS 26) | A real iOS alarm set 4 minutes after the app's alarm time, cancelled as soon as the app rings. ⚠️ Like the Clock app, it uses the **speaker** if no headphones are connected, so it's off by default. |
 
-TDX (Taiwan's official transport data service) has timetables and service alerts for THSR, but **no live per-train delay data**. That's why GPS provides the "live" part.
+The app carries **THSR's official timetable inside it**, so it works with **no key and no internet**. If you add a free TDX key (Taiwan's official transport data service), it uses live TDX data instead, which also includes extra holiday trains and service alerts. Neither source has live per-train delay data. That's why GPS provides the "live" part.
 
 ### Where the sound goes
 - **Headphones connected** (AirPods, any Bluetooth headphones, or wired): beeps in the headphones, getting louder, plus vibration.
@@ -59,10 +59,11 @@ open TrainAlarm/TrainAlarm.xcodeproj
 
 > With a free Apple ID, the app stops opening after **7 days**. Just plug in and press Run again. A paid Apple Developer account ($99/yr) removes this limit.
 
-### 5. Get your free TDX key
+### 5. (Optional) Add a free TDX key
+The app works without one, using its built-in timetable. A key adds extra holiday trains and THSR service alerts.
 1. Register at **https://tdx.transportdata.tw** (email verification; approval can take a little while).
 2. Log in, then go to **會員中心 → API金鑰** and copy the **Client Id** and **Client Secret**.
-3. In the app, tap the ⚙︎ gear → paste both → **Save key**. The station list should load.
+3. In the app, tap the ⚙︎ gear → paste both → **Save key**.
 
 ### 6. Allow permissions
 - **Location → "Always"** (iOS may first offer "While Using"; it asks about "Always" later, or change it in Settings → Train Alarm → Location).
@@ -98,6 +99,22 @@ git pull
 ```
 Then set the **Team** on all three targets again (step 2).
 
+## Updating the built-in timetable
+THSR changes its timetable a few times a year, and the app warns you when its copy is over 6 months old. To refresh it (no key needed), run this from the `practice` folder on your Mac, then press ▶ Run in Xcode again:
+```bash
+python3 TrainAlarm/tools/update_thsr_timetable.py
+```
+It reads next week's trains from www.thsrc.com.tw and takes several minutes. Avoid running it the week before a public holiday, since holiday weeks have extra trains. You can pick a normal week with `--week-start 2027-03-01` (a Monday).
+
+## Sharing with friends and family
+Friends don't need a TDX key. The easiest way to share is **TestFlight**, which needs the Apple Developer Program (US$99 a year):
+1. Join at developer.apple.com, then set **Team** on all three targets to the paid team.
+2. In Xcode: **Product → Archive → Distribute App → TestFlight & App Store**.
+3. In App Store Connect → your app → **TestFlight**, add a public link or invite people by email.
+4. They install the free **TestFlight** app and tap your link.
+
+Apple reviews apps before outside testers can install them. The silent-audio keep-alive may not pass that review. If it's rejected, ask Claude to switch the app to staying awake with background location instead.
+
 ## Running the tests
 Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decisions (timetable, GPS, late train, "1 stop before") and run in a few seconds on the simulator.
 
@@ -107,7 +124,7 @@ Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decis
 | `TrainAlarmApp.swift` | App entry point |
 | `HomeView.swift` | Pick stations and a train |
 | `ActiveTripView.swift` | Trip progress and the "Wake up!" screen |
-| `SettingsView.swift` | TDX key, permissions, test alarm |
+| `SettingsView.swift` | Optional TDX key, sound, permissions, test alarm |
 | `TripController.swift` | The brain: runs the trip, snooze, auto-stop, warnings |
 | `WakeDecider.swift` | The pure "ring now or wait?" rule (unit-tested) |
 | `SystemBackupAlarm.swift` | Optional iOS 26 AlarmKit backup alarm |
@@ -115,11 +132,13 @@ Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decis
 | `Theme.swift` | Colours, cards, progress bar |
 | `AlarmAudio.swift` | Headphone detection, alarm tone, vibration, background keep-alive |
 | `LocationTracker.swift` | GPS updates + geofence around your stop |
-| `TDXClient.swift` | Downloads stations, timetables, alerts from TDX |
+| `TDXClient.swift` | Downloads stations, timetables, alerts from TDX (when you have a key) |
+| `OfflineTimetable.swift`, `THSRTimetable.json` | The built-in THSR timetable |
 | `Models.swift`, `Keychain.swift` | Data types and secure key storage |
 | `../Shared/` | Code used by both the app and the widget (language, Live Activity data) |
 | `../TrainAlarmWidget/` | The Live Activity's look |
 | `../TrainAlarmTests/` | Unit tests |
+| `../tools/update_thsr_timetable.py` | Refreshes the built-in timetable |
 
 ## If something goes wrong
 - **Build error in Xcode:** copy the red error message (click it in the Issue navigator, ⌘5) and send it to Claude.

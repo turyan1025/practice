@@ -153,8 +153,79 @@ enum TaipeiTime {
         return formatter
     }()
 
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    private static let dateTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter
+    }()
+
     static func string(_ date: Date) -> String {
         clockFormatter.string(from: date)
+    }
+
+    /// "2026-12-08" for the Taiwan calendar day of `date`.
+    static func dayString(_ date: Date) -> String {
+        dayFormatter.string(from: date)
+    }
+
+    /// Joins a day ("2026-12-08") and a time ("06:15", seconds ignored).
+    static func date(day: String, time: String?) -> Date? {
+        guard let time else { return nil }
+        return dateTimeFormatter.date(from: "\(day) \(time.prefix(5))")
+    }
+
+    /// 0 = Monday … 6 = Sunday, on the Taiwan calendar.
+    static func weekdayIndex(_ date: Date) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let weekday = calendar.component(.weekday, from: date) // 1 = Sunday
+        return (weekday + 5) % 7
+    }
+}
+
+/// Turns timetable rows ("06:15" style) into dated stops, handling trains that run past midnight.
+enum StopTimeline {
+    struct Row {
+        let stationID: String
+        let nameZh: String?
+        let nameEn: String?
+        let arrival: String?
+        let departure: String?
+    }
+
+    static func build(day: String, rows: [Row], stations: [Station]) -> [TrainStop] {
+        let byID = Dictionary(stations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let nextDay: Double = 24 * 60 * 60
+        var previous: Date?
+        return rows.map { row in
+            var arrival = TaipeiTime.date(day: day, time: row.arrival)
+            var departure = TaipeiTime.date(day: day, time: row.departure)
+            // Times earlier than the stop before belong to the next day.
+            if let last = previous, let value = arrival, value < last { arrival = value.addingTimeInterval(nextDay) }
+            if let last = arrival ?? previous, let value = departure, value < last { departure = value.addingTimeInterval(nextDay) }
+            previous = departure ?? arrival ?? previous
+
+            let station = byID[row.stationID]
+            return TrainStop(
+                stationID: row.stationID,
+                nameZh: station?.nameZh ?? row.nameZh ?? row.stationID,
+                nameEn: station?.nameEn ?? row.nameEn ?? "",
+                arrival: arrival,
+                departure: departure,
+                latitude: station?.latitude,
+                longitude: station?.longitude
+            )
+        }
     }
 }
 

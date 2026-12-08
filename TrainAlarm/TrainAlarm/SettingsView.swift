@@ -66,10 +66,10 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text(tr("TDX API key", "TDX API 金鑰"))
+            Text(tr("TDX API key (optional)", "TDX API 金鑰（選用）"))
         } footer: {
-            Text(tr("Get a free key at tdx.transportdata.tw: register, then go to 會員中心 → API金鑰. The key is stored only in this iPhone's Keychain.",
-                    "到 tdx.transportdata.tw 註冊後，在「會員中心 → API金鑰」免費取得。金鑰只存在這支 iPhone 的鑰匙圈中。"))
+            Text(tr("Optional. Without a key the app uses its built-in THSR timetable. With one, it gets live timetables (including holiday trains) and service alerts. Get a free key at tdx.transportdata.tw: register, then go to 會員中心 → API金鑰. The key is stored only in this iPhone's Keychain.",
+                    "選用。沒有金鑰時，App 會使用內建的高鐵時刻表；有金鑰則可取得即時時刻表（含連假加開班次）與營運通告。到 tdx.transportdata.tw 註冊後，在「會員中心 → API金鑰」免費取得。金鑰只存在這支 iPhone 的鑰匙圈中。"))
         }
     }
 

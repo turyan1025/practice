@@ -31,7 +31,7 @@ actor TDXClient {
 
     /// Trains running between two stations on a given day (Taiwan date).
     func trains(from originID: String, to destinationID: String, on date: Date) async throws -> [TrainOption] {
-        let day = Self.dayFormatter.string(from: date)
+        let day = TaipeiTime.dayString(date)
         let rows: [ODTrainDTO] = try await get("DailyTimetable/OD/\(originID)/to/\(destinationID)/\(day)")
         return rows.compactMap { row in
             let trainDay = row.trainDate ?? day
@@ -52,30 +52,13 @@ actor TDXClient {
     func stops(trainNo: String, stations: [Station]) async throws -> [TrainStop] {
         let rows: [DailyTrainDTO] = try await get("DailyTimetable/Today/TrainNo/\(trainNo)")
         guard let row = rows.first else { return [] }
-        let byID = Dictionary(stations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let day = row.trainDate ?? Self.dayFormatter.string(from: Date())
+        let day = row.trainDate ?? TaipeiTime.dayString(Date())
         let ordered = row.stopTimes.sorted { ($0.stopSequence ?? 0) < ($1.stopSequence ?? 0) }
-
-        var previous: Date?
-        return ordered.map { stop in
-            var arrival = Self.makeDate(day: day, time: stop.arrivalTime)
-            var departure = Self.makeDate(day: day, time: stop.departureTime)
-            // Times after midnight belong to the next day.
-            if let last = previous, let value = arrival, value < last { arrival = value.addingTimeInterval(24 * 60 * 60) }
-            if let last = arrival ?? previous, let value = departure, value < last { departure = value.addingTimeInterval(24 * 60 * 60) }
-            previous = departure ?? arrival ?? previous
-
-            let station = byID[stop.stationID]
-            return TrainStop(
-                stationID: stop.stationID,
-                nameZh: station?.nameZh ?? stop.stationName?.zh ?? stop.stationID,
-                nameEn: station?.nameEn ?? stop.stationName?.en ?? "",
-                arrival: arrival,
-                departure: departure,
-                latitude: station?.latitude,
-                longitude: station?.longitude
-            )
+        let timeline = ordered.map { stop in
+            StopTimeline.Row(stationID: stop.stationID, nameZh: stop.stationName?.zh, nameEn: stop.stationName?.en,
+                             arrival: stop.arrivalTime, departure: stop.departureTime)
         }
+        return StopTimeline.build(day: day, rows: timeline, stations: stations)
     }
 
     /// Current THSR service alerts (delays, suspensions). Empty when service is normal.
@@ -153,27 +136,8 @@ actor TDXClient {
 
     // MARK: - Helpers
 
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TaipeiTime.zone
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
-
-    private static let dateTimeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TaipeiTime.zone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter
-    }()
-
     private static func makeDate(day: String, time: String?) -> Date? {
-        guard let time else { return nil }
-        // TDX gives "HH:mm"; drop seconds if they ever appear ("HH:mm:ss").
-        let hhmm = String(time.prefix(5))
-        return dateTimeFormatter.date(from: "\(day) \(hhmm)")
+        TaipeiTime.date(day: day, time: time)
     }
 
     private static func formEncode(_ fields: [String: String]) -> String {
