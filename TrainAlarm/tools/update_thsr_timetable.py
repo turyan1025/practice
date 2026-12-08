@@ -14,9 +14,10 @@ holidays, which have extra trains. To choose the week yourself:
 
     python3 TrainAlarm/tools/update_thsr_timetable.py --week-start 2027-03-01
 
-It makes a few hundred small requests, spaced out, and takes several minutes.
+It makes several hundred requests, a few at a time, and takes about 10 minutes.
 """
 import argparse
+import concurrent.futures
 import datetime
 import json
 import os
@@ -59,7 +60,7 @@ def request(url, form=None, attempts=4):
         except Exception as error:  # network hiccup: wait and retry
             if attempt == attempts - 1:
                 raise
-            print(f"  retrying after error: {error}")
+            print(f"  retrying after error: {error}", flush=True)
             time.sleep(2 * (attempt + 1))
 
 
@@ -116,66 +117,39 @@ class Day:
         return sorted(self.departures[number], reverse=not self.southbound[number])
 
 
-def scan_day(day, known_routes, arrival_cache):
-    """Find every train running on `day` and its stop times."""
+def scan_day(day):
+    """Find every train running on `day`, with its departure and arrival times.
+
+    Searching every ordered pair of stations means each train shows up, and its
+    arrival at each stop is shown when that stop is a search's destination.
+    """
     record = Day()
     n = len(STATIONS)
-    pairs = set()
-    if known_routes is None:
-        # First day: every ordered pair of stations, so no train can be missed.
-        pairs = {(i, j) for i in range(n) for j in range(n) if i != j}
-    else:
-        # Later days: each known start/end combination, plus every station to/from both ends.
-        pairs |= known_routes
-        for i in range(n):
-            pairs |= {(i, n - 1), (0, i), (i, 0), (n - 1, i)}
-        pairs = {(i, j) for i, j in pairs if i != j}
-    for origin, destination in sorted(pairs):
-        record.add(search(origin, destination, day), origin, destination)
-
-    # Fill in arrival times we haven't seen yet (the time a train reaches a stop
-    # is only shown when that stop is the search destination).
-    # Reuse ones learned on earlier days when the train's times are the same.
-    def segments():
-        for number in record.departures:
-            keys = record.ordered_stops(number)
-            times = record.departures[number]
-            for previous, stop in zip(keys, keys[1:]):
-                yield number, previous, stop, (number, previous, times[previous], stop, times[stop])
-
-    missing = set()
-    for number, previous, stop, cache_key in segments():
-        arrivals = record.arrivals.setdefault(number, {})
-        if stop not in arrivals:
-            if cache_key in arrival_cache:
-                arrivals[stop] = arrival_cache[cache_key]
-            else:
-                missing.add((previous, stop))
-    for origin, destination in sorted(missing):
-        record.add(search(origin, destination, day), origin, destination)
-    for number, _, stop, cache_key in segments():
-        if stop in record.arrivals.get(number, {}):
-            arrival_cache[cache_key] = record.arrivals[number][stop]
+    for origin in range(n):
+        for destination in range(n):
+            if origin != destination:
+                record.add(search(origin, destination, day), origin, destination)
+    print(f"  finished {day:%a %m-%d}", flush=True)
     return record
 
 
 def build(week_start):
     coordinates = station_coordinates()
-    print("Got station locations.")
+    print("Got station locations.", flush=True)
+
+    # Read the 7 days at the same time (one request at a time per day), checking
+    # every pair of stations each day so no train can be missed.
+    days = [week_start + datetime.timedelta(days=offset) for offset in range(7)]
+    print("Reading " + ", ".join(f"{day:%a %m-%d}" for day in days) + " (a few minutes)…", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as pool:
+        records = list(pool.map(scan_day, days))
 
     patterns = {}  # (train number, stops) -> set of weekday indexes (0 = Monday)
-    known_routes = None
-    arrival_cache = {}
-    for offset in range(7):
-        day = week_start + datetime.timedelta(days=offset)
-        print(f"Reading {day:%Y-%m-%d (%a)}…")
-        record = scan_day(day, known_routes, arrival_cache)
-        routes = set()
+    for offset, (day, record) in enumerate(zip(days, records)):
         for number in record.departures:
             keys = record.ordered_stops(number)
             if len(keys) < 2:
                 continue
-            routes.add((keys[0], keys[-1]))
             stops = []
             for position, key in enumerate(keys):
                 stop = {"s": STATIONS[key][1]}
@@ -190,8 +164,7 @@ def build(week_start):
                 stops.append(stop)
             key = (number, json.dumps(stops, sort_keys=True))
             patterns.setdefault(key, set()).add(offset)
-        known_routes = routes if known_routes is None else known_routes | routes
-        print(f"  {len(record.departures)} trains")
+        print(f"  {day:%a %Y-%m-%d}: {len(record.departures)} trains", flush=True)
 
     trains = []
     for (number, stops_json), weekdays in patterns.items():
