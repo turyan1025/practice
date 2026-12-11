@@ -72,8 +72,8 @@ struct WelcomeTourView: View {
     private var locationPage: some View {
         tourPage(icon: "location.fill",
              title: tr("Allow location: \"Always\"", "允許定位：「永遠」"),
-             text: tr("GPS tells the app when you're really close to your stop, even if the train is late. \"Always\" lets this keep working if iOS closes the app while you sleep.",
-                      "GPS 能知道你是否真的快到站，即使列車誤點也一樣。選「永遠」，就算你睡著時 App 被系統關閉也能繼續運作。")) {
+             text: tr("GPS checks whether your train is running late, so the alarm can move later to match. \"Always\" lets this keep working if iOS closes the app while you sleep.",
+                      "GPS 會檢查列車是否誤點，讓鬧鐘跟著延後。選「永遠」，就算你睡著時 App 被系統關閉也能繼續運作。")) {
             VStack(spacing: 12) {
                 Button {
                     controller.requestLocationPermission()

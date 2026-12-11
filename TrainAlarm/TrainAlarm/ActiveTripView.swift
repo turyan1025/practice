@@ -97,7 +97,7 @@ struct ActiveTripView: View {
                         .foregroundStyle(Color.white.opacity(0.6))
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(timeUntil(trip.arrival, from: now))
+                    Text(timeUntil(controller.expectedArrival(for: trip), from: now))
                         .font(.system(size: 60, weight: .bold, design: .rounded))
                         .monospacedDigit()
                     Text(tr("to go", "後到站"))
@@ -105,9 +105,15 @@ struct ActiveTripView: View {
                         .foregroundStyle(Color.white.opacity(0.6))
                 }
                 .padding(.top, 8)
-                Text(tr("Alarm by \(TaipeiTime.string(trip.scheduledAlarm))", "最晚 \(TaipeiTime.string(trip.scheduledAlarm)) 響鈴"))
+                Text(tr("Alarm at \(TaipeiTime.string(controller.expectedAlarm(for: trip)))",
+                        "\(TaipeiTime.string(controller.expectedAlarm(for: trip))) 響鈴"))
                     .font(.headline)
                     .foregroundStyle(nightAccent)
+                if controller.isRunningLate {
+                    Text(tr("Train \(controller.delayText), alarm moved later", "列車\(controller.delayText)，鬧鐘已延後"))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.white.opacity(0.6))
+                }
             }
         }
         .multilineTextAlignment(.center)
@@ -134,10 +140,16 @@ struct ActiveTripView: View {
 
                     if !trip.isTest {
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                            StatTile(icon: "location.fill", title: tr("Distance", "距離"), value: controller.distanceText)
-                            StatTile(icon: "clock.fill", title: tr("GPS estimate", "GPS 預估"), value: controller.etaText)
-                            StatTile(icon: "flag.checkered", title: tr("Arrives", "到站"), value: TaipeiTime.string(trip.arrival))
-                            StatTile(icon: "alarm.fill", title: tr("Alarm by", "最晚響鈴"), value: TaipeiTime.string(trip.scheduledAlarm))
+                            StatTile(icon: controller.isRunningLate ? "tortoise.fill" : "checkmark.circle.fill",
+                                     title: tr("Status (GPS)", "狀態 (GPS)"), value: controller.delayText)
+                            TimelineView(.periodic(from: Date(), by: 15)) { context in
+                                StatTile(icon: "tram.fill", title: tr("Next stop", "下一站"),
+                                         value: controller.nextStopText(for: trip, now: context.date))
+                            }
+                            StatTile(icon: "flag.checkered", title: tr("Arrives", "到站"),
+                                     value: TaipeiTime.string(controller.expectedArrival(for: trip)))
+                            StatTile(icon: "alarm.fill", title: tr("Alarm at", "響鈴時間"),
+                                     value: TaipeiTime.string(controller.expectedAlarm(for: trip)))
                         }
 
                         if trip.stops.count > 2 {
@@ -211,7 +223,7 @@ struct ActiveTripView: View {
                         .opacity(0.9)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(timeUntil(trip.arrival, from: now))
+                    Text(timeUntil(controller.expectedArrival(for: trip), from: now))
                         .font(.system(size: 52, weight: .bold, design: .rounded))
                         .monospacedDigit()
                     Text(tr("until arrival", "後到站"))

@@ -7,11 +7,11 @@ An iPhone alarm that wakes you before your THSR (高鐵) stop. It **only makes s
 | Source | What it does |
 |---|---|
 | **Timetable** (built in, or live from TDX) | Rings at *arrival time − your lead time* (e.g. 5 min before), or as the train leaves the stop before yours ("1 stop before" mode). |
-| **GPS** | Measures how far the train is from your station. Rings early if you're close. If the train is running late, it holds the timetable alarm until you're actually close. |
+| **GPS** | Compares where you are with where the timetable says the train should be, to work out how late it's running. If it's 2 min or more late, the alarm moves later to match (keeping 1 min to spare). It never moves the alarm earlier. As a safety net, it also rings once you're within 2.5 km of your stop. |
 | **Geofence backup** | If iOS closes the app, entering the area around your station relaunches it and rings. |
 | **System backup alarm** (optional, iOS 26) | A real iOS alarm set 4 minutes after the app's alarm time, cancelled as soon as the app rings. ⚠️ Like the Clock app, it uses the **speaker** if no headphones are connected, so it's off by default. |
 
-The app carries **THSR's official timetable inside it**, so it works with **no key and no internet**. If you add a free TDX key (Taiwan's official transport data service), it uses live TDX data instead, which also includes extra holiday trains and service alerts. Neither source has live per-train delay data. That's why GPS provides the "live" part.
+The app carries **THSR's official timetable inside it**, so it works with **no key and no internet**. If you add a free TDX key (Taiwan's official transport data service), it uses live TDX data instead, which also includes extra holiday trains and service alerts. Neither source has live per-train delay data. That's why GPS provides the "live" part: the trip screen shows **On time** or **N min late**, the next stop, and the arrival and alarm times adjusted for the delay.
 
 ### Where the sound goes
 - **Headphones connected** (AirPods, any Bluetooth headphones, or wired): beeps in the headphones, getting louder, plus vibration.
@@ -134,6 +134,7 @@ Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decis
 | `SettingsView.swift` | Optional TDX key, sound, permissions, test alarm |
 | `TripController.swift` | The brain: runs the trip, snooze, auto-stop, warnings |
 | `WakeDecider.swift` | The pure "ring now or wait?" rule (unit-tested) |
+| `DelayEstimator.swift` | Works out how late the train is from GPS and the timetable (unit-tested) |
 | `SystemBackupAlarm.swift` | Optional iOS 26 AlarmKit backup alarm |
 | `LiveActivityController.swift` | Lock Screen / Dynamic Island countdown |
 | `Theme.swift` | Colours, cards, progress bar |
