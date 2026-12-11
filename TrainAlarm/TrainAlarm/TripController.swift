@@ -72,8 +72,6 @@ final class TripController {
     var ringReason = ""
     var serviceAlerts: [String] = []
     var distanceMeters: Double?
-    /// How late the train is running, from GPS. Nil until there's a good reading.
-    var delaySeconds: Double?
     var snoozedUntil: Date?
     var ringStartedAt: Date?
 
@@ -92,7 +90,6 @@ final class TripController {
     @ObservationIgnored private let liveActivity = LiveActivityController()
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastLocation: CLLocation?
-    @ObservationIgnored private var delayTracker = DelayTracker()
 
     private init() {
         let defaults = UserDefaults.standard
@@ -535,8 +532,6 @@ final class TripController {
         ringReason = ""
         serviceAlerts = []
         distanceMeters = nil
-        delaySeconds = nil
-        delayTracker = DelayTracker()
         snoozedUntil = nil
         ringStartedAt = nil
         lastLocation = nil
@@ -563,8 +558,6 @@ final class TripController {
         trip = newTrip
         phase = .active
         noticeMessage = nil
-        delaySeconds = nil
-        delayTracker = DelayTracker()
         statusMessage = tr("Tracking…", "追蹤中…")
         save(newTrip)
 
@@ -613,12 +606,6 @@ final class TripController {
 
     private func handle(_ newLocation: CLLocation) {
         lastLocation = newLocation
-        if let trip, !trip.isTest,
-           newLocation.horizontalAccuracy >= 0, newLocation.horizontalAccuracy <= DelayEstimator.maxAccuracy,
-           Date().timeIntervalSince(newLocation.timestamp) < 60,
-           let delay = DelayEstimator.delay(at: newLocation.coordinate, now: newLocation.timestamp, stops: trip.stops) {
-            delayTracker.add(delay, at: newLocation.timestamp)
-        }
         evaluate()
     }
 
@@ -652,15 +639,13 @@ final class TripController {
             return
         }
 
-        delaySeconds = trip.isTest ? nil : delayTracker.current(now: now)
         let input = WakeInput(
             now: now,
             isTest: trip.isTest,
             mode: trip.effectiveMode,
             scheduledAlarm: trip.scheduledAlarm,
             previousStopDistanceToDestination: trip.previousStopDistanceToDestination,
-            gps: trip.isTest ? nil : currentFix(for: trip, now: now),
-            delay: delaySeconds
+            gps: trip.isTest ? nil : currentFix(for: trip, now: now)
         )
 
         switch WakeDecider.decide(input) {
@@ -668,19 +653,7 @@ final class TripController {
             fire(reason: describe(reason, trip: trip))
         case .wait(let reason):
             statusMessage = describe(reason, trip: trip)
-            if case .trainLate = reason {
-                moveBackupLater(trip: trip)
-            }
         }
-    }
-
-    /// If the train is late, push the system backup alarm back so it doesn't ring too early.
-    private func moveBackupLater(trip: Trip) {
-        guard useSystemBackup, let current = backup.scheduledFor else { return }
-        let wanted = expectedAlarm(for: trip).addingTimeInterval(Self.backupDelay)
-        guard wanted.timeIntervalSince(current) > 120 else { return }
-        let name = trip.destination.nameZh
-        Task { await backup.schedule(at: wanted, destinationName: name) }
     }
 
     private func fire(reason: String) {
@@ -722,17 +695,14 @@ final class TripController {
         case .passedPreviousStop:
             let previous = trip.previousStop?.nameZh ?? ""
             return tr("You've passed \(previous). Yours is the next stop.", "已經過\(previous)，下一站就是你的。")
-        case .timetable(let delay):
-            let late = delay > 0
-                ? tr(" The train is running about \(minutesText(delay)) late.", "列車晚了約 \(minutesText(delay))。")
-                : ""
+        case .timetable:
             if trip.effectiveMode == .oneStopBefore {
                 let previous = trip.previousStop?.nameZh ?? ""
-                return tr("The train is leaving \(previous).", "列車正駛離\(previous)。") + late
+                return tr("The train is leaving \(previous).", "列車正駛離\(previous)。")
             }
-            let arrival = TaipeiTime.string(expectedArrival(for: trip))
-            return tr("About \(trip.leadMinutes) min before the \(arrival) arrival.",
-                      "預計 \(arrival) 到站，提前 \(trip.leadMinutes) 分鐘叫醒。") + late
+            let arrival = TaipeiTime.string(trip.arrival)
+            return tr("\(trip.leadMinutes) min before the \(arrival) arrival.",
+                      "\(arrival) 到站，提前 \(trip.leadMinutes) 分鐘叫醒。")
         }
     }
 
@@ -742,12 +712,8 @@ final class TripController {
             return tr("Test alarm in \(seconds)s. Lock your phone now.", "\(seconds) 秒後測試鬧鐘會響，請現在鎖定手機。")
         case .onSchedule:
             let time = TaipeiTime.string(trip.scheduledAlarm)
-            return tr("All set. Alarm at \(time). If the train runs late, the alarm moves later to match.",
-                      "已設定，\(time) 響鈴。列車誤點時，鬧鐘會跟著延後。")
-        case .trainLate(let delay):
-            let time = TaipeiTime.string(expectedAlarm(for: trip))
-            return tr("The train is about \(minutesText(delay)) late, so the alarm moved to \(time).",
-                      "列車晚了約 \(minutesText(delay))，鬧鐘已延到 \(time)。")
+            return tr("All set. Alarm at \(time), or sooner if GPS shows you're almost there.",
+                      "已設定，\(time) 響鈴；GPS 顯示快到站時會提早。")
         }
     }
 
@@ -762,36 +728,19 @@ final class TripController {
         isCharging = device.batteryState == .charging || device.batteryState == .full
     }
 
-    /// When the train should reach your stop, counting any delay GPS has measured.
-    func expectedArrival(for trip: Trip) -> Date {
-        trip.arrival.addingTimeInterval(WakeDecider.shownDelay(delaySeconds))
-    }
-
-    /// When the alarm will ring by the timetable, moved later if the train is late.
-    func expectedAlarm(for trip: Trip) -> Date {
-        trip.scheduledAlarm.addingTimeInterval(WakeDecider.alarmShift(for: delaySeconds))
-    }
-
-    /// "On time", "4 min late", or why it isn't known yet.
-    var delayText: String {
-        guard let delaySeconds else {
-            switch locationStatus {
-            case .denied, .restricted: return tr("Timetable only", "僅依時刻表")
-            default: return tr("Checking…", "確認中…")
-            }
-        }
-        let late = WakeDecider.shownDelay(delaySeconds)
-        return late > 0 ? tr("\(minutesText(late)) late", "晚 \(minutesText(late))") : tr("On time", "準點")
-    }
-
-    var isRunningLate: Bool { WakeDecider.shownDelay(delaySeconds) > 0 }
-
-    /// The next stop and when the train should get there, e.g. "台中 07:32".
+    /// The next stop and when the train gets there, e.g. "台中 07:32".
     func nextStopText(for trip: Trip, now: Date) -> String {
-        let delay = WakeDecider.shownDelay(delaySeconds)
-        guard let stop = DelayEstimator.nextStop(in: trip.stops, now: now, delay: delay),
-              let time = stop.arrival ?? stop.departure else { return trip.destination.nameZh }
-        return "\(stop.nameZh) \(TaipeiTime.string(time.addingTimeInterval(delay)))"
+        guard let stop = trip.nextStop(now: now), let time = stop.arrival ?? stop.departure else {
+            return trip.destination.nameZh
+        }
+        return "\(stop.nameZh) \(TaipeiTime.string(time))"
+    }
+
+    /// "2 stops", or "Yours is next".
+    func stopsLeftText(for trip: Trip, now: Date) -> String {
+        let left = trip.stopsLeft(now: now)
+        if left <= 1 { return tr("Yours is next", "下一站就到") }
+        return tr("\(left) stops", "\(left) 站")
     }
 
     func minutesText(_ seconds: Double) -> String {
@@ -801,8 +750,8 @@ final class TripController {
 
     private func liveActivityState(for trip: Trip) -> TrainTripAttributes.ContentState {
         TrainTripAttributes.ContentState(
-            arrival: expectedArrival(for: trip),
-            alarmBy: expectedAlarm(for: trip),
+            arrival: trip.arrival,
+            alarmBy: trip.scheduledAlarm,
             progress: trip.progress(now: Date(), distanceToDestination: distanceMeters),
             distanceKm: distanceMeters.map { ($0 / 100).rounded() / 10 },
             isRinging: phase == .ringing

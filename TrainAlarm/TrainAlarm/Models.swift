@@ -118,6 +118,23 @@ struct Trip: Codable {
         return clamp(now.timeIntervalSince(departure) / total)
     }
 
+    /// The next stop the train reaches, going by the timetable.
+    func nextStop(now: Date) -> TrainStop? {
+        stops.dropFirst().first { stop in
+            guard let time = stop.arrival ?? stop.departure else { return false }
+            return time > now
+        }
+    }
+
+    /// How many stops are left until yours, yours included (at least 1 until you arrive).
+    func stopsLeft(now: Date) -> Int {
+        guard stops.count >= 2 else { return now < arrival ? 1 : 0 }
+        return stops.dropFirst().filter { stop in
+            guard let time = stop.arrival ?? stop.departure else { return false }
+            return time > now
+        }.count
+    }
+
     /// Where each in-between stop sits on the progress bar (0...1).
     func intermediateStopPositions() -> [Double] {
         let start = origin.location

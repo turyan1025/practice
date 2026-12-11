@@ -10,7 +10,6 @@ final class WakeDeciderTests: XCTestCase {
         mode: WakeMode = .minutesBefore,
         previousStopDistance: Double? = nil,
         gps: GPSFix? = nil,
-        delayMinutes: Double? = nil,
         isTest: Bool = false
     ) -> WakeInput {
         WakeInput(
@@ -19,8 +18,7 @@ final class WakeDeciderTests: XCTestCase {
             mode: mode,
             scheduledAlarm: now.addingTimeInterval(seconds),
             previousStopDistanceToDestination: previousStopDistance,
-            gps: gps,
-            delay: delayMinutes.map { $0 * 60 }
+            gps: gps
         )
     }
 
@@ -47,8 +45,8 @@ final class WakeDeciderTests: XCTestCase {
     }
 
     func testRingsAtScheduledTime() {
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: 0)), .ring(.timetable(delay: 0)))
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: -30)), .ring(.timetable(delay: 0)))
+        XCTAssertEqual(WakeDecider.decide(input(alarmIn: 0)), .ring(.timetable))
+        XCTAssertEqual(WakeDecider.decide(input(alarmIn: -30)), .ring(.timetable))
     }
 
     func testBeingFarAwayNoLongerRingsEarly() {
@@ -56,37 +54,10 @@ final class WakeDeciderTests: XCTestCase {
         XCTAssertEqual(WakeDecider.decide(input(alarmIn: 900, gps: fix(km: 15))), .wait(.onSchedule))
     }
 
-    // MARK: Late trains
-
-    func testLateTrainMovesAlarmLater() {
-        // 5 min late: the alarm moves 4 min later (5 minus the 1-minute safety margin).
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: 0, delayMinutes: 5)), .wait(.trainLate(delay: 300)))
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: -230, delayMinutes: 5)), .wait(.trainLate(delay: 300)))
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: -240, delayMinutes: 5)), .ring(.timetable(delay: 300)))
-    }
-
-    func testSmallDelayCountsAsOnTime() {
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: 0, delayMinutes: 1.5)), .ring(.timetable(delay: 0)))
-    }
-
-    func testEarlyTrainNeverDelaysOrHurriesTheAlarm() {
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: 0, delayMinutes: -3)), .ring(.timetable(delay: 0)))
-        XCTAssertEqual(WakeDecider.decide(input(alarmIn: 60, delayMinutes: -3)), .wait(.onSchedule))
-    }
-
-    func testAlarmShiftIsCapped() {
-        XCTAssertEqual(WakeDecider.alarmShift(for: 3 * 60 * 60), WakeDecider.maxShift)
-        XCTAssertEqual(WakeDecider.alarmShift(for: nil), 0)
-    }
-
-    func testCloseToStopRingsEvenIfThoughtLate() {
-        let decision = WakeDecider.decide(input(alarmIn: 0, gps: fix(km: 2), delayMinutes: 10))
-        XCTAssertEqual(decision, .ring(.closeToStop))
-    }
-
     // MARK: Safety net: very close
 
     func testRingsWhenVeryCloseToStop() {
+        XCTAssertEqual(WakeDecider.decide(input(alarmIn: 0, gps: fix(km: 2))), .ring(.closeToStop))
         XCTAssertEqual(WakeDecider.decide(input(alarmIn: 900, gps: fix(km: 2))), .ring(.closeToStop))
     }
 
@@ -109,14 +80,8 @@ final class WakeDeciderTests: XCTestCase {
         XCTAssertEqual(decision, .ring(.passedPreviousStop))
     }
 
-    func testOneStopWaitsForLateTrain() {
-        let decision = WakeDecider.decide(input(alarmIn: 0, mode: .oneStopBefore, previousStopDistance: 40_000,
-                                                gps: fix(km: 50), delayMinutes: 6))
-        XCTAssertEqual(decision, .wait(.trainLate(delay: 360)))
-    }
-
     func testOneStopRingsOnTimetableWhileAtPreviousStop() {
         let decision = WakeDecider.decide(input(alarmIn: 0, mode: .oneStopBefore, previousStopDistance: 40_000, gps: fix(km: 40)))
-        XCTAssertEqual(decision, .ring(.timetable(delay: 0)))
+        XCTAssertEqual(decision, .ring(.timetable))
     }
 }

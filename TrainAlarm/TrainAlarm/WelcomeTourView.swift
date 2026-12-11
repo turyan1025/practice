@@ -64,7 +64,7 @@ struct WelcomeTourView: View {
             VStack(alignment: .leading, spacing: 14) {
                 point("headphones", tr("Rings only in your headphones, so nobody else hears it.", "只在耳機裡響，不會吵到別人。"))
                 point("iphone.radiowaves.left.and.right", tr("No headphones? It vibrates only. Never the speaker.", "沒戴耳機只會震動，絕不外放。"))
-                point("location.fill", tr("Uses the timetable and GPS, so a late train won't wake you too early.", "結合時刻表與 GPS，誤點也不會太早叫你。"))
+                point("location.fill", tr("Rings by the timetable, with GPS as a backup.", "依時刻表叫醒你，GPS 作為備援。"))
             }
         }
     }
@@ -72,8 +72,8 @@ struct WelcomeTourView: View {
     private var locationPage: some View {
         tourPage(icon: "location.fill",
              title: tr("Allow location: \"Always\"", "允許定位：「永遠」"),
-             text: tr("GPS checks whether your train is running late, so the alarm can move later to match. \"Always\" lets this keep working if iOS closes the app while you sleep.",
-                      "GPS 會檢查列車是否誤點，讓鬧鐘跟著延後。選「永遠」，就算你睡著時 App 被系統關閉也能繼續運作。")) {
+             text: tr("GPS is the backup: if you're almost at your stop, it rings even if something went wrong. \"Always\" lets this keep working if iOS closes the app while you sleep.",
+                      "GPS 是備援：快到站時，就算出了狀況也會叫醒你。選「永遠」，就算你睡著時 App 被系統關閉也能繼續運作。")) {
             VStack(spacing: 12) {
                 Button {
                     controller.requestLocationPermission()
