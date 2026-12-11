@@ -7,28 +7,34 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		1A2B3C4D5E6F700000000044 /* ActiveTripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000030 /* ActiveTripView.swift */; };
-		1A2B3C4D5E6F700000000045 /* AlarmAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000031 /* AlarmAudio.swift */; };
-		1A2B3C4D5E6F700000000046 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000032 /* HomeView.swift */; };
-		1A2B3C4D5E6F700000000047 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000033 /* Keychain.swift */; };
-		1A2B3C4D5E6F700000000048 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000034 /* LiveActivityController.swift */; };
-		1A2B3C4D5E6F700000000049 /* LocationTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000035 /* LocationTracker.swift */; };
-		1A2B3C4D5E6F70000000004A /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000036 /* Models.swift */; };
-		1A2B3C4D5E6F70000000004B /* OfflineTimetable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000037 /* OfflineTimetable.swift */; };
-		1A2B3C4D5E6F70000000004C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000038 /* SettingsView.swift */; };
-		1A2B3C4D5E6F70000000004D /* SystemBackupAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000039 /* SystemBackupAlarm.swift */; };
-		1A2B3C4D5E6F70000000004E /* TDXClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003A /* TDXClient.swift */; };
-		1A2B3C4D5E6F70000000004F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003B /* Theme.swift */; };
-		1A2B3C4D5E6F700000000050 /* TrainAlarmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003C /* TrainAlarmApp.swift */; };
-		1A2B3C4D5E6F700000000051 /* TripController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003D /* TripController.swift */; };
-		1A2B3C4D5E6F700000000052 /* WakeDecider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003E /* WakeDecider.swift */; };
-		1A2B3C4D5E6F700000000053 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003F /* Language.swift */; };
-		1A2B3C4D5E6F700000000055 /* TrainTripAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000040 /* TrainTripAttributes.swift */; };
-		1A2B3C4D5E6F700000000054 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003F /* Language.swift */; };
-		1A2B3C4D5E6F700000000056 /* TrainTripAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000040 /* TrainTripAttributes.swift */; };
-		1A2B3C4D5E6F700000000057 /* TrainAlarmWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000041 /* TrainAlarmWidget.swift */; };
-		1A2B3C4D5E6F700000000058 /* OfflineTimetableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000042 /* OfflineTimetableTests.swift */; };
-		1A2B3C4D5E6F700000000059 /* WakeDeciderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000043 /* WakeDeciderTests.swift */; };
+		1A2B3C4D5E6F700000000049 /* ActiveTripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000030 /* ActiveTripView.swift */; };
+		1A2B3C4D5E6F70000000004A /* AlarmAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000031 /* AlarmAudio.swift */; };
+		1A2B3C4D5E6F70000000004B /* FindMyTrainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000032 /* FindMyTrainView.swift */; };
+		1A2B3C4D5E6F70000000004C /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000033 /* HomeView.swift */; };
+		1A2B3C4D5E6F70000000004D /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000034 /* Keychain.swift */; };
+		1A2B3C4D5E6F70000000004E /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000035 /* LiveActivityController.swift */; };
+		1A2B3C4D5E6F70000000004F /* LocationTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000036 /* LocationTracker.swift */; };
+		1A2B3C4D5E6F700000000050 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000037 /* Models.swift */; };
+		1A2B3C4D5E6F700000000051 /* OfflineTimetable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000038 /* OfflineTimetable.swift */; };
+		1A2B3C4D5E6F700000000052 /* OnboardFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000039 /* OnboardFinder.swift */; };
+		1A2B3C4D5E6F700000000053 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003A /* SettingsView.swift */; };
+		1A2B3C4D5E6F700000000054 /* SystemBackupAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003B /* SystemBackupAlarm.swift */; };
+		1A2B3C4D5E6F700000000055 /* TDXClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003C /* TDXClient.swift */; };
+		1A2B3C4D5E6F700000000056 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003D /* Theme.swift */; };
+		1A2B3C4D5E6F700000000057 /* TrainAlarmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003E /* TrainAlarmApp.swift */; };
+		1A2B3C4D5E6F700000000058 /* TripController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000003F /* TripController.swift */; };
+		1A2B3C4D5E6F700000000059 /* WakeDecider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000040 /* WakeDecider.swift */; };
+		1A2B3C4D5E6F70000000005A /* WelcomeTourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000041 /* WelcomeTourView.swift */; };
+		1A2B3C4D5E6F70000000005B /* AlarmIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000042 /* AlarmIntents.swift */; };
+		1A2B3C4D5E6F70000000005D /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000043 /* Language.swift */; };
+		1A2B3C4D5E6F70000000005F /* TrainTripAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000044 /* TrainTripAttributes.swift */; };
+		1A2B3C4D5E6F70000000005C /* AlarmIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000042 /* AlarmIntents.swift */; };
+		1A2B3C4D5E6F70000000005E /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000043 /* Language.swift */; };
+		1A2B3C4D5E6F700000000060 /* TrainTripAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000044 /* TrainTripAttributes.swift */; };
+		1A2B3C4D5E6F700000000061 /* TrainAlarmWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000045 /* TrainAlarmWidget.swift */; };
+		1A2B3C4D5E6F700000000062 /* OfflineTimetableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000046 /* OfflineTimetableTests.swift */; };
+		1A2B3C4D5E6F700000000063 /* OnboardFinderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000047 /* OnboardFinderTests.swift */; };
+		1A2B3C4D5E6F700000000064 /* WakeDeciderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000048 /* WakeDeciderTests.swift */; };
 		1A2B3C4D5E6F70000000002F /* THSRTimetable.json in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000002E /* THSRTimetable.json */; };
 		1A2B3C4D5E6F70000000002C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F700000000027 /* Assets.xcassets */; };
 		1A2B3C4D5E6F70000000002D /* TrainAlarmWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F70000000000C /* TrainAlarmWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -76,24 +82,29 @@
 		1A2B3C4D5E6F700000000027 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1A2B3C4D5E6F700000000030 /* ActiveTripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveTripView.swift; sourceTree = "<group>"; };
 		1A2B3C4D5E6F700000000031 /* AlarmAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmAudio.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000032 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000033 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000034 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000035 /* LocationTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationTracker.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000036 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000037 /* OfflineTimetable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTimetable.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000038 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000039 /* SystemBackupAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemBackupAlarm.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F70000000003A /* TDXClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TDXClient.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F70000000003B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F70000000003C /* TrainAlarmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainAlarmApp.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F70000000003D /* TripController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripController.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F70000000003E /* WakeDecider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeDecider.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F70000000003F /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000040 /* TrainTripAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainTripAttributes.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000041 /* TrainAlarmWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainAlarmWidget.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000042 /* OfflineTimetableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTimetableTests.swift; sourceTree = "<group>"; };
-		1A2B3C4D5E6F700000000043 /* WakeDeciderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeDeciderTests.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000032 /* FindMyTrainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindMyTrainView.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000033 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000034 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000035 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000036 /* LocationTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationTracker.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000037 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000038 /* OfflineTimetable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTimetable.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000039 /* OnboardFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardFinder.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F70000000003A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F70000000003B /* SystemBackupAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemBackupAlarm.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F70000000003C /* TDXClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TDXClient.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F70000000003D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F70000000003E /* TrainAlarmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainAlarmApp.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F70000000003F /* TripController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripController.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000040 /* WakeDecider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeDecider.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000041 /* WelcomeTourView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeTourView.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000042 /* AlarmIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmIntents.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000043 /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000044 /* TrainTripAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainTripAttributes.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000045 /* TrainAlarmWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainAlarmWidget.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000046 /* OfflineTimetableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTimetableTests.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000047 /* OnboardFinderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardFinderTests.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F700000000048 /* WakeDeciderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeDeciderTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -149,19 +160,22 @@
 			children = (
 				1A2B3C4D5E6F700000000030 /* ActiveTripView.swift */,
 				1A2B3C4D5E6F700000000031 /* AlarmAudio.swift */,
-				1A2B3C4D5E6F700000000032 /* HomeView.swift */,
-				1A2B3C4D5E6F700000000033 /* Keychain.swift */,
-				1A2B3C4D5E6F700000000034 /* LiveActivityController.swift */,
-				1A2B3C4D5E6F700000000035 /* LocationTracker.swift */,
-				1A2B3C4D5E6F700000000036 /* Models.swift */,
-				1A2B3C4D5E6F700000000037 /* OfflineTimetable.swift */,
-				1A2B3C4D5E6F700000000038 /* SettingsView.swift */,
-				1A2B3C4D5E6F700000000039 /* SystemBackupAlarm.swift */,
-				1A2B3C4D5E6F70000000003A /* TDXClient.swift */,
-				1A2B3C4D5E6F70000000003B /* Theme.swift */,
-				1A2B3C4D5E6F70000000003C /* TrainAlarmApp.swift */,
-				1A2B3C4D5E6F70000000003D /* TripController.swift */,
-				1A2B3C4D5E6F70000000003E /* WakeDecider.swift */,
+				1A2B3C4D5E6F700000000032 /* FindMyTrainView.swift */,
+				1A2B3C4D5E6F700000000033 /* HomeView.swift */,
+				1A2B3C4D5E6F700000000034 /* Keychain.swift */,
+				1A2B3C4D5E6F700000000035 /* LiveActivityController.swift */,
+				1A2B3C4D5E6F700000000036 /* LocationTracker.swift */,
+				1A2B3C4D5E6F700000000037 /* Models.swift */,
+				1A2B3C4D5E6F700000000038 /* OfflineTimetable.swift */,
+				1A2B3C4D5E6F700000000039 /* OnboardFinder.swift */,
+				1A2B3C4D5E6F70000000003A /* SettingsView.swift */,
+				1A2B3C4D5E6F70000000003B /* SystemBackupAlarm.swift */,
+				1A2B3C4D5E6F70000000003C /* TDXClient.swift */,
+				1A2B3C4D5E6F70000000003D /* Theme.swift */,
+				1A2B3C4D5E6F70000000003E /* TrainAlarmApp.swift */,
+				1A2B3C4D5E6F70000000003F /* TripController.swift */,
+				1A2B3C4D5E6F700000000040 /* WakeDecider.swift */,
+				1A2B3C4D5E6F700000000041 /* WelcomeTourView.swift */,
 				1A2B3C4D5E6F70000000002E /* THSRTimetable.json */,
 				1A2B3C4D5E6F700000000027 /* Assets.xcassets */,
 			);
@@ -171,8 +185,9 @@
 		1A2B3C4D5E6F700000000005 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				1A2B3C4D5E6F70000000003F /* Language.swift */,
-				1A2B3C4D5E6F700000000040 /* TrainTripAttributes.swift */,
+				1A2B3C4D5E6F700000000042 /* AlarmIntents.swift */,
+				1A2B3C4D5E6F700000000043 /* Language.swift */,
+				1A2B3C4D5E6F700000000044 /* TrainTripAttributes.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -180,7 +195,7 @@
 		1A2B3C4D5E6F700000000006 /* TrainAlarmWidget */ = {
 			isa = PBXGroup;
 			children = (
-				1A2B3C4D5E6F700000000041 /* TrainAlarmWidget.swift */,
+				1A2B3C4D5E6F700000000045 /* TrainAlarmWidget.swift */,
 				1A2B3C4D5E6F700000000025 /* Info.plist */,
 			);
 			path = TrainAlarmWidget;
@@ -189,8 +204,9 @@
 		1A2B3C4D5E6F700000000007 /* TrainAlarmTests */ = {
 			isa = PBXGroup;
 			children = (
-				1A2B3C4D5E6F700000000042 /* OfflineTimetableTests.swift */,
-				1A2B3C4D5E6F700000000043 /* WakeDeciderTests.swift */,
+				1A2B3C4D5E6F700000000046 /* OfflineTimetableTests.swift */,
+				1A2B3C4D5E6F700000000047 /* OnboardFinderTests.swift */,
+				1A2B3C4D5E6F700000000048 /* WakeDeciderTests.swift */,
 			);
 			path = TrainAlarmTests;
 			sourceTree = "<group>";
@@ -326,23 +342,27 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1A2B3C4D5E6F700000000044 /* ActiveTripView.swift in Sources */,
-				1A2B3C4D5E6F700000000045 /* AlarmAudio.swift in Sources */,
-				1A2B3C4D5E6F700000000046 /* HomeView.swift in Sources */,
-				1A2B3C4D5E6F700000000047 /* Keychain.swift in Sources */,
-				1A2B3C4D5E6F700000000048 /* LiveActivityController.swift in Sources */,
-				1A2B3C4D5E6F700000000049 /* LocationTracker.swift in Sources */,
-				1A2B3C4D5E6F70000000004A /* Models.swift in Sources */,
-				1A2B3C4D5E6F70000000004B /* OfflineTimetable.swift in Sources */,
-				1A2B3C4D5E6F70000000004C /* SettingsView.swift in Sources */,
-				1A2B3C4D5E6F70000000004D /* SystemBackupAlarm.swift in Sources */,
-				1A2B3C4D5E6F70000000004E /* TDXClient.swift in Sources */,
-				1A2B3C4D5E6F70000000004F /* Theme.swift in Sources */,
-				1A2B3C4D5E6F700000000050 /* TrainAlarmApp.swift in Sources */,
-				1A2B3C4D5E6F700000000051 /* TripController.swift in Sources */,
-				1A2B3C4D5E6F700000000052 /* WakeDecider.swift in Sources */,
-				1A2B3C4D5E6F700000000053 /* Language.swift in Sources */,
-				1A2B3C4D5E6F700000000055 /* TrainTripAttributes.swift in Sources */,
+				1A2B3C4D5E6F700000000049 /* ActiveTripView.swift in Sources */,
+				1A2B3C4D5E6F70000000004A /* AlarmAudio.swift in Sources */,
+				1A2B3C4D5E6F70000000004B /* FindMyTrainView.swift in Sources */,
+				1A2B3C4D5E6F70000000004C /* HomeView.swift in Sources */,
+				1A2B3C4D5E6F70000000004D /* Keychain.swift in Sources */,
+				1A2B3C4D5E6F70000000004E /* LiveActivityController.swift in Sources */,
+				1A2B3C4D5E6F70000000004F /* LocationTracker.swift in Sources */,
+				1A2B3C4D5E6F700000000050 /* Models.swift in Sources */,
+				1A2B3C4D5E6F700000000051 /* OfflineTimetable.swift in Sources */,
+				1A2B3C4D5E6F700000000052 /* OnboardFinder.swift in Sources */,
+				1A2B3C4D5E6F700000000053 /* SettingsView.swift in Sources */,
+				1A2B3C4D5E6F700000000054 /* SystemBackupAlarm.swift in Sources */,
+				1A2B3C4D5E6F700000000055 /* TDXClient.swift in Sources */,
+				1A2B3C4D5E6F700000000056 /* Theme.swift in Sources */,
+				1A2B3C4D5E6F700000000057 /* TrainAlarmApp.swift in Sources */,
+				1A2B3C4D5E6F700000000058 /* TripController.swift in Sources */,
+				1A2B3C4D5E6F700000000059 /* WakeDecider.swift in Sources */,
+				1A2B3C4D5E6F70000000005A /* WelcomeTourView.swift in Sources */,
+				1A2B3C4D5E6F70000000005B /* AlarmIntents.swift in Sources */,
+				1A2B3C4D5E6F70000000005D /* Language.swift in Sources */,
+				1A2B3C4D5E6F70000000005F /* TrainTripAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -350,9 +370,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1A2B3C4D5E6F700000000054 /* Language.swift in Sources */,
-				1A2B3C4D5E6F700000000056 /* TrainTripAttributes.swift in Sources */,
-				1A2B3C4D5E6F700000000057 /* TrainAlarmWidget.swift in Sources */,
+				1A2B3C4D5E6F70000000005C /* AlarmIntents.swift in Sources */,
+				1A2B3C4D5E6F70000000005E /* Language.swift in Sources */,
+				1A2B3C4D5E6F700000000060 /* TrainTripAttributes.swift in Sources */,
+				1A2B3C4D5E6F700000000061 /* TrainAlarmWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -360,8 +381,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1A2B3C4D5E6F700000000058 /* OfflineTimetableTests.swift in Sources */,
-				1A2B3C4D5E6F700000000059 /* WakeDeciderTests.swift in Sources */,
+				1A2B3C4D5E6F700000000062 /* OfflineTimetableTests.swift in Sources */,
+				1A2B3C4D5E6F700000000063 /* OnboardFinderTests.swift in Sources */,
+				1A2B3C4D5E6F700000000064 /* WakeDeciderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

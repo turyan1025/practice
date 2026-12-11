@@ -4,13 +4,114 @@ import SwiftUI
 @MainActor
 struct ActiveTripView: View {
     @Bindable var controller: TripController
+    /// The dark, minimal screen for a dark carriage. Remembered between trips.
+    @AppStorage("nightScreen") private var nightScreen = false
+
+    /// Dim colours for the night screen, still easy to read on black.
+    private let nightAccent = Color(red: 0.95, green: 0.55, blue: 0.25)
+    private let nightRed = Color(red: 1.0, green: 0.45, blue: 0.45)
 
     var body: some View {
         if controller.phase == .ringing {
             WakeUpView(controller: controller)
         } else {
-            tracking
+            Group {
+                if nightScreen {
+                    night
+                } else {
+                    tracking
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) { nightScreen.toggle() }
+                    } label: {
+                        Image(systemName: nightScreen ? "sun.max.fill" : "moon.fill")
+                    }
+                    .accessibilityLabel(nightScreen ? tr("Show details", "顯示詳細資訊") : tr("Night screen", "夜間畫面"))
+                }
+            }
         }
+    }
+
+    // MARK: - Night screen
+
+    private var night: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            if let trip = controller.trip {
+                TimelineView(.periodic(from: Date(), by: 1)) { context in
+                    nightCountdown(for: trip, now: context.date)
+                }
+            }
+            Spacer()
+            VStack(spacing: 10) {
+                if let snoozedUntil = controller.snoozedUntil {
+                    Label(tr("Snoozed until \(TaipeiTime.string(snoozedUntil))", "貪睡至 \(TaipeiTime.string(snoozedUntil))"),
+                          systemImage: "zzz")
+                        .foregroundStyle(nightAccent)
+                }
+                Label(controller.headphonesConnected
+                      ? tr("Rings in \(controller.outputName)", "將在 \(controller.outputName) 響鈴")
+                      : tr("No headphones: vibrate only", "未連接耳機：只震動"),
+                      systemImage: controller.headphonesConnected ? "headphones" : "iphone.radiowaves.left.and.right")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.white.opacity(0.6))
+                HoldToConfirmButton(title: tr("Hold to cancel alarm", "按住取消鬧鐘"),
+                                    holdingTitle: tr("Keep holding…", "繼續按住…"),
+                                    tint: nightRed) {
+                    controller.stopTrip()
+                }
+                .padding(.top, 8)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .foregroundStyle(Color.white.opacity(0.85))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.ignoresSafeArea())
+        .navigationTitle(tr("On the train", "乘車中"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Color.black, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+
+    private func nightCountdown(for trip: Trip, now: Date) -> some View {
+        VStack(spacing: 12) {
+            Text(trip.isTest ? tr("TEST ALARM", "測試鬧鐘") : tr("NEXT STOP", "下車站"))
+                .font(.caption.weight(.bold))
+                .tracking(2)
+                .foregroundStyle(nightAccent)
+            if trip.isTest {
+                Text("\(max(0, Int(trip.scheduledAlarm.timeIntervalSince(now).rounded(.up))))s")
+                    .font(.system(size: 72, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+            } else {
+                VStack(spacing: 2) {
+                    Text(trip.destination.nameZh)
+                        .font(.system(size: 52, weight: .bold))
+                    Text(trip.destination.nameEn)
+                        .font(.title3)
+                        .foregroundStyle(Color.white.opacity(0.6))
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(timeUntil(trip.arrival, from: now))
+                        .font(.system(size: 60, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Text(tr("to go", "後到站"))
+                        .font(.headline)
+                        .foregroundStyle(Color.white.opacity(0.6))
+                }
+                .padding(.top, 8)
+                Text(tr("Alarm by \(TaipeiTime.string(trip.scheduledAlarm))", "最晚 \(TaipeiTime.string(trip.scheduledAlarm)) 響鈴"))
+                    .font(.headline)
+                    .foregroundStyle(nightAccent)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 24)
     }
 
     // MARK: - On the train
@@ -63,18 +164,10 @@ struct ActiveTripView: View {
                         .card()
                     }
 
-                    Button(role: .destructive) {
+                    HoldToConfirmButton(title: tr("Hold to cancel alarm", "按住取消鬧鐘"),
+                                        holdingTitle: tr("Keep holding…", "繼續按住…")) {
                         controller.stopTrip()
-                    } label: {
-                        Text(tr("Cancel alarm", "取消鬧鐘"))
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-                    .tint(Color.red)
                 }
                 .padding()
             }

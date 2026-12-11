@@ -161,6 +161,14 @@ struct SettingsView: View {
                 dismiss()
             }
             .disabled(controller.phase != .idle)
+            Button(tr("Show the welcome tour again", "再看一次使用導覽")) {
+                dismiss()
+                // Wait for Settings to close, then the planner shows the tour.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    UserDefaults.standard.set(false, forKey: "didSeeWelcome")
+                }
+            }
+            .disabled(controller.phase != .idle)
         } header: {
             Text(tr("Test", "測試"))
         } footer: {

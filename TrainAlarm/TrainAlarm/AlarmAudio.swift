@@ -105,6 +105,12 @@ final class AlarmAudio {
     private var shouldRun = false
     private var maxAmplitude: Float = 0.7
     private var vibrationTimer: Timer?
+    private var vibrationStep = 0
+    /// One buzz lasts about 0.4 s, so buzzes 0.5 s apart feel almost continuous.
+    private static let buzzInterval: TimeInterval = 0.5
+    private static let buzzesPerBurst = 3
+    /// Steps in one cycle: 3 buzzes, then 1 step (0.5 s) of rest.
+    private static let patternLength = 4
     private var rampTimer: Timer?
     private var routeCheckTimer: Timer?
     private var previewEnd: DispatchWorkItem?
@@ -166,10 +172,17 @@ final class AlarmAudio {
         tone.amplitude = min(0.15, maxAmplitude)
         tone.isAudible = Self.headphonesConnected
 
+        // A strong pattern: three buzzes back to back, a short pause, repeat.
+        // (Apps can't make the iPhone's vibration motor stronger, only longer.)
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        vibrationStep = 1
         vibrationTimer?.invalidate()
-        vibrationTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
-            AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        vibrationTimer = Timer.scheduledTimer(withTimeInterval: Self.buzzInterval, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            if self.vibrationStep % Self.patternLength < Self.buzzesPerBurst {
+                AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+            }
+            self.vibrationStep += 1
         }
 
         // Start fairly quiet and get louder, so it's not a shock in your ears.

@@ -149,3 +149,50 @@ struct StatTile: View {
         .card(padding: 14)
     }
 }
+
+/// A button you have to hold for a moment, so a sleepy thumb or a pocket can't press it by accident.
+/// VoiceOver users get it as a normal button.
+@MainActor
+struct HoldToConfirmButton: View {
+    let title: String
+    let holdingTitle: String
+    var tint: Color = Color.red
+    var duration: Double = 1.0
+    let action: () -> Void
+
+    @State private var progress: CGFloat = 0
+    @State private var isPressing = false
+
+    var body: some View {
+        ZStack {
+            GeometryReader { geometry in
+                Capsule()
+                    .fill(tint.opacity(0.28))
+                    .frame(width: geometry.size.width * progress)
+            }
+            Capsule()
+                .strokeBorder(tint, lineWidth: 2)
+            Label(isPressing ? holdingTitle : title, systemImage: "hand.tap.fill")
+                .font(.headline)
+                .foregroundStyle(tint)
+        }
+        .frame(height: 54)
+        .clipShape(Capsule())
+        .contentShape(Capsule())
+        .onLongPressGesture(minimumDuration: duration, maximumDistance: 40) {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            progress = 0
+            isPressing = false
+            action()
+        } onPressingChanged: { pressing in
+            isPressing = pressing
+            withAnimation(pressing ? .linear(duration: duration) : .easeOut(duration: 0.2)) {
+                progress = pressing ? 1 : 0
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+    }
+}

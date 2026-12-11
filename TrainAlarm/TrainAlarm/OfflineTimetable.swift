@@ -113,6 +113,14 @@ struct OfflineTimetable: Decodable {
         return timeline(for: train, on: date, stations: stations.isEmpty ? stationList : stations)
     }
 
+    /// Every train running on `date`, each with its stops and times.
+    func allTrains(on date: Date, stations: [Station]) -> [(trainNo: String, stops: [TrainStop])] {
+        let list = stations.isEmpty ? stationList : stations
+        return trainsRunning(on: date).map { train in
+            (trainNo: train.no, stops: timeline(for: train, on: date, stations: list))
+        }
+    }
+
     private func timeline(for train: TrainRow, on date: Date, stations: [Station]) -> [TrainStop] {
         let rows = train.stops.map {
             StopTimeline.Row(stationID: $0.s, nameZh: nil, nameEn: nil, arrival: $0.a, departure: $0.d)

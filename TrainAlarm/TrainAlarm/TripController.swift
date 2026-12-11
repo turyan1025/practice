@@ -52,6 +52,10 @@ final class TripController {
     var errorMessage: String?
     var noticeMessage: String?
     var hasCredentials = false
+    /// "I'm already on the train": trains that could be yours, best match first.
+    var underwayTrains: [TrainUnderway] = []
+    var isFindingTrain = false
+    var findTrainMessage: String?
 
     // MARK: Alarm settings
 
@@ -124,6 +128,16 @@ final class TripController {
         location.onAuthorizationChange = { [weak self] status in
             Task { @MainActor in self?.locationStatus = status }
         }
+        // "I'm awake" / "Snooze" buttons on the Lock Screen and Dynamic Island.
+        AlarmIntentHandler.handler = { [weak self] action in
+            guard let self else { return }
+            switch action {
+            case .stop:
+                if self.phase == .ringing { self.stopTrip() }
+            case .snooze:
+                self.snooze()
+            }
+        }
 
         resumeSavedTrip()
     }
@@ -161,6 +175,16 @@ final class TripController {
 
     func requestLocationPermission() {
         location.requestPermission()
+    }
+
+    /// Asks for permission to show the (silent) wake-up banner. Returns whether it's allowed.
+    func requestNotificationPermission() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) ?? false
+    }
+
+    func notificationsAllowed() async -> Bool {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
     }
 
     var locationDescription: String {
@@ -345,6 +369,60 @@ final class TripController {
         }
     }
 
+    /// "I'm already on the train": finds running trains near where you are now.
+    func findMyTrain() async {
+        isFindingTrain = true
+        findTrainMessage = nil
+        underwayTrains = []
+        defer { isFindingTrain = false }
+
+        guard let offline = OfflineTimetable.bundled else {
+            findTrainMessage = tr("No timetable available.", "沒有可用的時刻表。")
+            return
+        }
+        let tracker = location
+        let here: CLLocation? = await withCheckedContinuation { continuation in
+            tracker.requestOneLocation { result in
+                continuation.resume(returning: result)
+            }
+        }
+        guard let here else {
+            findTrainMessage = tr("Couldn't get your location. Allow location in Settings, or plan the trip with the stations below.",
+                                  "無法取得你的位置。請在設定中允許定位，或用下方的車站規劃行程。")
+            return
+        }
+        let now = Date()
+        underwayTrains = Array(OnboardFinder.candidates(
+            trains: offline.allTrains(on: now, stations: stations), at: now, here: here
+        ).prefix(4))
+        if underwayTrains.isEmpty {
+            findTrainMessage = tr("No THSR train should be near you right now. If you're on one, plan the trip with the stations below.",
+                                  "目前你附近應該沒有高鐵列車。如果你在車上，請用下方的車站規劃行程。")
+        }
+    }
+
+    /// Starts a trip on a train you're already on, getting off at `stops[destinationIndex]`.
+    func startTrip(onboard train: TrainUnderway, destinationIndex: Int) {
+        guard train.remainingIndexes.contains(destinationIndex) else { return }
+        let stops = Array(train.stops[(train.nextIndex - 1)...destinationIndex])
+        guard let first = stops.first, let last = stops.last,
+              let departure = first.departure ?? first.arrival,
+              let arrival = last.arrival ?? last.departure else { return }
+        let origin = station(for: first)
+        let destination = station(for: last)
+        originID = origin.id
+        destinationID = destination.id
+        saveSettings()
+        beginTrip(trainNo: train.trainNo, origin: origin, destination: destination,
+                  departure: departure, arrival: arrival, stops: stops)
+    }
+
+    private func station(for stop: TrainStop) -> Station {
+        stations.first { $0.id == stop.stationID }
+            ?? Station(id: stop.stationID, nameZh: stop.nameZh, nameEn: stop.nameEn,
+                       latitude: stop.latitude, longitude: stop.longitude)
+    }
+
     /// Things worth knowing before you fall asleep. Empty if all is well.
     func startWarnings() -> [String] {
         refreshDeviceStatus()
@@ -396,12 +474,18 @@ final class TripController {
             ]
         }
 
+        beginTrip(trainNo: train.trainNo, origin: origin, destination: destination,
+                  departure: train.departure, arrival: train.arrival, stops: stops)
+    }
+
+    private func beginTrip(trainNo: String, origin: Station, destination: Station,
+                           departure: Date, arrival: Date, stops: [TrainStop]) {
         let newTrip = Trip(
-            trainNo: train.trainNo,
+            trainNo: trainNo,
             origin: origin,
             destination: destination,
-            departure: train.departure,
-            arrival: train.arrival,
+            departure: departure,
+            arrival: arrival,
             leadMinutes: leadMinutes,
             isTest: false,
             wakeMode: wakeMode,

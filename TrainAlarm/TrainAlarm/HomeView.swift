@@ -6,9 +6,11 @@ struct HomeView: View {
     @Bindable var controller: TripController
     @Environment(\.scenePhase) private var scenePhase
     @State private var showSettings = false
-    @State private var pendingTrain: TrainOption?
+    @State private var pendingStart: (() -> Void)?
     @State private var pendingWarnings: [String] = []
     @State private var showWarnings = false
+    @State private var showFindTrain = false
+    @AppStorage("didSeeWelcome") private var didSeeWelcome = false
 
     var body: some View {
         NavigationStack {
@@ -25,6 +27,12 @@ struct HomeView: View {
             }
         }
         .tint(Theme.orange)
+        .fullScreenCover(isPresented: showWelcome) {
+            WelcomeTourView(controller: controller) { startTest in
+                didSeeWelcome = true
+                if startTest { controller.startTestAlarm() }
+            }
+        }
         .task {
             await controller.loadStations()
         }
@@ -33,12 +41,24 @@ struct HomeView: View {
         }
     }
 
+    /// The welcome tour shows until it's been seen once (Settings can show it again).
+    private var showWelcome: Binding<Bool> {
+        Binding(
+            get: { !didSeeWelcome && controller.phase == .idle },
+            set: { if !$0 { didSeeWelcome = true } }
+        )
+    }
+
     // MARK: - Planner
 
     private var planner: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HeadphonePill(connected: controller.headphonesConnected, outputName: controller.outputName)
+
+                if OfflineTimetable.bundled != nil {
+                    onTrainCard
+                }
 
                 if let note = controller.builtInTimetableNote {
                     timetableCard(note)
@@ -133,14 +153,54 @@ struct HomeView: View {
         .onChange(of: controller.wakeMode) {
             controller.saveSettings()
         }
-        .alert(tr("Before you sleep", "睡前提醒"), isPresented: $showWarnings, presenting: pendingTrain) { train in
+        .alert(tr("Before you sleep", "睡前提醒"), isPresented: $showWarnings) {
             Button(tr("Start anyway", "仍然開始")) {
-                Task { await controller.startTrip(with: train) }
+                pendingStart?()
+                pendingStart = nil
             }
-            Button(tr("Cancel", "取消"), role: .cancel) {}
-        } message: { _ in
+            Button(tr("Cancel", "取消"), role: .cancel) {
+                pendingStart = nil
+            }
+        } message: {
             Text(pendingWarnings.map { "• \($0)" }.joined(separator: "\n"))
         }
+        .sheet(isPresented: $showFindTrain) {
+            FindMyTrainView(controller: controller) { train, index in
+                // Let the sheet finish closing before any "Before you sleep" alert appears.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    startAfterChecks { controller.startTrip(onboard: train, destinationIndex: index) }
+                }
+            }
+        }
+    }
+
+    private var onTrainCard: some View {
+        Button {
+            showFindTrain = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "train.side.front.car")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 46, height: 46)
+                    .background(Theme.orange, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tr("I'm already on the train", "我已經在車上"))
+                        .font(.headline)
+                    Text(tr("Find my train, then pick where I get off", "自動找出列車，再選下車站"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .card()
+        }
+        .buttonStyle(.plain)
+        .disabled(controller.isStartingTrip)
     }
 
     private func timetableCard(_ note: String) -> some View {
@@ -350,11 +410,18 @@ struct HomeView: View {
     }
 
     private func choose(_ train: TrainOption) {
+        startAfterChecks {
+            Task { await controller.startTrip(with: train) }
+        }
+    }
+
+    /// Starts right away if all is well, otherwise shows "Before you sleep" first.
+    private func startAfterChecks(_ start: @escaping () -> Void) {
         let warnings = controller.startWarnings()
         if warnings.isEmpty {
-            Task { await controller.startTrip(with: train) }
+            start()
         } else {
-            pendingTrain = train
+            pendingStart = start
             pendingWarnings = warnings
             showWarnings = true
         }

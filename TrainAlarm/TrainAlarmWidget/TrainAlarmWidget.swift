@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -45,17 +46,21 @@ struct TrainTripLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        ProgressView(value: min(max(context.state.progress, 0), 1))
-                            .tint(thsrOrange)
-                        HStack {
-                            Text(context.attributes.originName)
-                            Spacer()
-                            Text(tr("Alarm by", "最晚響鈴"))
-                            Text(context.state.alarmBy, style: .time)
+                    if context.state.isRinging {
+                        AlarmButtons(onOrange: false)
+                    } else {
+                        VStack(spacing: 6) {
+                            ProgressView(value: min(max(context.state.progress, 0), 1))
+                                .tint(thsrOrange)
+                            HStack {
+                                Text(context.attributes.originName)
+                                Spacer()
+                                Text(tr("Alarm by", "最晚響鈴"))
+                                Text(context.state.alarmBy, style: .time)
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                     }
                 }
             } compactLeading: {
@@ -111,6 +116,18 @@ struct LockScreenTripView: View {
                         .frame(maxWidth: 140, alignment: .trailing)
                 }
             }
+            if state.isRinging {
+                AlarmButtons(onOrange: true)
+            } else {
+                lockScreenDetails
+            }
+        }
+        .padding()
+        .foregroundStyle(Color.white)
+    }
+
+    private var lockScreenDetails: some View {
+        VStack(alignment: .leading, spacing: 10) {
             ProgressView(value: min(max(state.progress, 0), 1))
                 .tint(Color.white)
             HStack {
@@ -125,7 +142,32 @@ struct LockScreenTripView: View {
             .font(.caption)
             .opacity(0.9)
         }
-        .padding()
-        .foregroundStyle(Color.white)
+    }
+}
+
+/// "I'm awake" and "Snooze" while the alarm rings. Tapping them runs the alarm's
+/// intents inside the app, so you don't have to unlock the phone.
+struct AlarmButtons: View {
+    let onOrange: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(intent: StopAlarmIntent()) {
+                Label(tr("I'm awake", "我醒了"), systemImage: "checkmark")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(onOrange ? Color.white : thsrOrange)
+            .foregroundStyle(onOrange ? thsrOrange : Color.white)
+
+            Button(intent: SnoozeAlarmIntent()) {
+                Label(tr("Snooze 2 min", "貪睡 2 分"), systemImage: "zzz")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(onOrange ? Color.white : thsrOrange)
+        }
     }
 }

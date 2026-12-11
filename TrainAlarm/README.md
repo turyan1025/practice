@@ -15,11 +15,16 @@ The app carries **THSR's official timetable inside it**, so it works with **no k
 
 ### Where the sound goes
 - **Headphones connected** (AirPods, any Bluetooth headphones, or wired): beeps in the headphones, getting louder, plus vibration.
-- **No headphones**: vibration only, plus a silent on-screen notification. Nothing ever comes out of the speaker.
+- **No headphones**: vibration only, in strong bursts of three, plus a silent on-screen notification. Nothing ever comes out of the speaker.
 - **Headphones disconnect while it's ringing**: the sound is muted immediately and it keeps vibrating.
 - It stops by itself after **10 minutes**, and you can **snooze 2 minutes**.
 
 ### Other features
+- **Already on the train?** Tap **I'm already on the train**. The app uses your GPS position and the built-in timetable to work out which train you're on, then you pick your stop.
+- **Night screen** (🌙 on the trip screen): a dark, dim screen with just the countdown and your stop.
+- **Hold to cancel**: you have to press and hold to cancel the alarm, so a bump in your pocket won't turn it off.
+- **Lock Screen buttons**: when it rings, tap **I'm awake** or **Snooze 2 min** right on the Lock Screen or in the Dynamic Island.
+- **Welcome tour** on first launch: explains the permissions and ends with a test alarm (replay it from ⚙︎ → Test).
 - **Live Activity**: countdown on the Lock Screen and in the Dynamic Island.
 - **Favourite routes** (★) and **nearest station** (📍) on the planner.
 - **Stop list** for your train, with dots on the progress bar.
@@ -79,7 +84,7 @@ The app works without one, using its built-in timetable. A key adds extra holida
 
 ## Using it on the train
 1. Choose **From** and **To** (or tap 📍 for the nearest station, or a ★ favourite). Pick **N min before** or **1 stop before**.
-2. Tap **Find today's trains**, then tap your train.
+2. Tap **Find today's trains**, then tap your train. (Already sitting on the train? Tap **I'm already on the train** instead.)
 3. Lock the phone and sleep. **Don't swipe the app away** in the app switcher; that stops it.
 4. When it rings, tap **I'm awake** (or **Snooze 2 min**).
 
@@ -116,13 +121,15 @@ Friends don't need a TDX key. The easiest way to share is **TestFlight**, which 
 Apple reviews apps before outside testers can install them. The silent-audio keep-alive may not pass that review. If it's rejected, ask Claude to switch the app to staying awake with background location instead.
 
 ## Running the tests
-Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decisions (timetable, GPS, late train, "1 stop before") and run in a few seconds on the simulator.
+Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decisions (timetable, GPS, late train, "1 stop before"), the built-in timetable and the on-train finder and run in a few seconds on the simulator.
 
 ## Code map (`TrainAlarm/TrainAlarm/`)
 | File | What it does |
 |---|---|
 | `TrainAlarmApp.swift` | App entry point |
 | `HomeView.swift` | Pick stations and a train |
+| `WelcomeTourView.swift` | First-launch tour |
+| `FindMyTrainView.swift`, `OnboardFinder.swift` | "I'm already on the train": guesses your train from GPS (unit-tested) |
 | `ActiveTripView.swift` | Trip progress and the "Wake up!" screen |
 | `SettingsView.swift` | Optional TDX key, sound, permissions, test alarm |
 | `TripController.swift` | The brain: runs the trip, snooze, auto-stop, warnings |
@@ -135,7 +142,7 @@ Press **⌘U** in Xcode. The tests in `TrainAlarmTests/` check the wake-up decis
 | `TDXClient.swift` | Downloads stations, timetables, alerts from TDX (when you have a key) |
 | `OfflineTimetable.swift`, `THSRTimetable.json` | The built-in THSR timetable |
 | `Models.swift`, `Keychain.swift` | Data types and secure key storage |
-| `../Shared/` | Code used by both the app and the widget (language, Live Activity data) |
+| `../Shared/` | Code used by both the app and the widget (language, Live Activity data, Lock Screen alarm buttons) |
 | `../TrainAlarmWidget/` | The Live Activity's look |
 | `../TrainAlarmTests/` | Unit tests |
 | `../tools/update_thsr_timetable.py` | Refreshes the built-in timetable |
